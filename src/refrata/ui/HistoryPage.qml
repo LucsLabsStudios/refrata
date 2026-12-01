@@ -8,7 +8,7 @@ ListView {
     id: page
     signal playPaths(var paths, int index)
     signal openUrl(string url)
-    signal menu(string path, real x, real y)
+    signal openMenu(string path, real x, real y)   // not "menu": in Main.qml that name is the app's menu
     signal notify(string text)
 
     readonly property var hmodel: settings.historyAll
@@ -240,7 +240,7 @@ ListView {
                 Icon { anchors.centerIn: parent; name: "more"; size: 16; color: theme.textDim }
                 MouseArea {
                     id: mm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                    onClicked: (m) => { var p = mapToItem(null, m.x, m.y); page.menu(row.h.path, p.x, p.y) }
+                    onClicked: (m) => { var p = mapToItem(null, m.x, m.y); page.openMenu(row.h.path, p.x, p.y) }
                 }
                 Tip { text: qsTr("Mais opções"); shown: mm.containsMouse }
             }
@@ -267,7 +267,7 @@ ListView {
             onClicked: (m) => {
                 if (m.button === Qt.RightButton && !row.h.url) {
                     var p = mapToItem(null, m.x, m.y)
-                    page.menu(row.h.path, p.x, p.y)
+                    page.openMenu(row.h.path, p.x, p.y)
                 } else if (m.button === Qt.LeftButton) page.open(row.h)
             }
         }

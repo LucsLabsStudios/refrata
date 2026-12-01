@@ -326,7 +326,7 @@ Window {
                     onPlayPaths: (p, i) => win.playPaths(p, i)
                     onOpenFiles: openDialog.open()
                     onOpenFolder: playFolderDialog.open()
-                    onMenu: (path, x, y) => menu.openAt(path, x, y)
+                    onMenu: (path, x, y) => win.openMediaMenu(path, x, y)
                     onJump: (i) => win.page = i
                 }
             }
@@ -336,7 +336,7 @@ Window {
                     VideosPage {
                         objectName: "videosPage"
                         onPlayPaths: (p, i) => win.playPaths(p, i)
-                        onMenu: (path, x, y) => menu.openAt(path, x, y)
+                        onMenu: (path, x, y) => win.openMediaMenu(path, x, y)
                         onOpenFolder: addFolderDialog.open()
                     }
                 }
@@ -347,7 +347,7 @@ Window {
                     MusicPage {
                         objectName: "musicPage"
                         onPlayPaths: (p, i) => win.playPaths(p, i)
-                        onMenu: (path, x, y) => menu.openAt(path, x, y)
+                        onMenu: (path, x, y) => win.openMediaMenu(path, x, y)
                     }
                 }
             }
@@ -371,7 +371,7 @@ Window {
                         objectName: "historyPage"
                         onPlayPaths: (p, i) => win.playPaths(p, i)
                         onOpenUrl: (u) => { player.openUrl(u); win.playerOpen = true }
-                        onMenu: (path, x, y) => menu.openAt(path, x, y)
+                        onOpenMenu: (path, x, y) => win.openMediaMenu(path, x, y)
                         onNotify: (text) => toast.show(text)
                     }
                 }
@@ -476,6 +476,9 @@ Window {
     }
 
     MediaMenu { id: menu; objectName: "mediaMenu"; onTriggered: (k, p) => win.handleMenu(k, p) }
+    // the pages call this, not menu.openAt: inside a page's onMenu handler "menu" is the page's own
+    // signal, so the right click on a video or song card did nothing
+    function openMediaMenu(path, x, y) { menu.openAt(path, x, y) }
 
     // closing the window in background mode keeps Refrata in the tray (music keeps playing)
     onClosing: (close) => {

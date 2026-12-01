@@ -729,14 +729,35 @@ def t18_resume_playback_and_history():
     hm.query = "zz-nothing-like-this-zz"
     check(hm.count == 0 and hm.rowCount() == 0, "and finds nothing for a made-up word")
     hm.query = ""
+    # the search box itself (typed text reaches the list after its short pause)
+    box = find_under(page, "historySearch")
+    box.setProperty("text", Path(p).stem.upper())
+    wait(lambda: hm.query == Path(p).stem.upper() and hm.count >= 1, 2, "the search box filters the list")
+    box.setProperty("text", "")
+    wait(lambda: hm.query == "", 2, "and an empty box shows everything again")
     pump(0.3)
     row0 = find_under(page, "historyRow0")
+    menu = C.parts.find("mediaMenu")
+    click(C.parts, find_under(row0, "historyMore"))
+    wait(lambda: menu.property("visible") is True, 2, "the row's more button opens the file menu")
+    check(menu.property("path") == p, "for that file", str(menu.property("path")))
+    call(menu, "close")
+    pump(0.2)
     rm = find_under(row0, "historyRemove")
     click(C.parts, rm)
     wait(lambda: s._store.get(p) is None, 2, "the remove button takes it out of the database")
-    win().setProperty("page", 0)
     s.removeHistory(p)
     check(p not in [h["path"] for h in s.history], "remove from history")
+    # clear everything: the first click only asks, the second one clears
+    s.add_history(p, "again")
+    clear = find_under(page, "historyClear")
+    pump(0.2)
+    click(C.parts, clear)
+    pump(0.2)
+    check(s._store.count() > 0 and page.property("confirmClear") is True, "one click on clear only asks")
+    click(C.parts, clear)
+    wait(lambda: s._store.count() == 0 and hm.rowCount() == 0, 2, "the second click clears the history")
+    win().setProperty("page", 0)
     stop_playback()
 
 
@@ -846,6 +867,25 @@ def t24_context_menu_actions():
     check(menu.property("visible") is True and menu.property("path") == p, "menu opens for a path")
     call(menu, "close")
     check(menu.property("visible") is False, "menu closes")
+    # each page's own "menu" signal reaches the app's menu (a page signal named like the menu once
+    # shadowed it: the History page's right click did nothing)
+    for page_no, name in ((0, "homePage"), (1, "videosPage"), (2, "musicPage"), (6, "historyPage")):
+        win().setProperty("page", page_no)
+        def built(n=name):
+            try:
+                return C.parts.find(n)
+            except LookupError:
+                return None
+        wait(built, 5, f"{name} built")
+        pg = built()
+        sig = "openMenu" if name == "historyPage" else "menu"
+        QMetaObject.invokeMethod(pg, sig, Qt.ConnectionType.DirectConnection,
+                                 Q_ARG(str, p), Q_ARG(float, 300.0), Q_ARG(float, 300.0))
+        pump(0.2)
+        check(menu.property("visible") is True and menu.property("path") == p, f"{name}: its menu signal opens the menu")
+        call(menu, "close")
+        pump(0.1)
+    win().setProperty("page", 0)
     e = eng()
     call(win(), "handleMenu", "play", p)
     wait(lambda: e.currentPath == p and e.state == "playing", 5, "menu → play")

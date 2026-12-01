@@ -22,6 +22,8 @@ ship updated components only (libVLC, yt-dlp, python-vlc) after passing the full
   it, and the counter shows how many entries the History holds.
 - Where you stopped is also saved every 30 seconds while something plays, not only when you switch
   or stop: a crash, a power cut or closing Refrata from the Task Manager no longer loses it.
+### Fixed
+- The right click on video and song cards opens their menu again: it did nothing.
 
 ## [2.1.0] - 2026-11-26
 Brought over from [Cine60](https://github.com/adrianobbarcelos/Cine60), a fork of Refrata by
