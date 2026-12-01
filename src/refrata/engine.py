@@ -690,6 +690,12 @@ class Engine(QObject):
         self._poll.setInterval(self.POLL_FAST)
         self._poll.timeout.connect(self._tick)
         self._poll.start()
+        # the place in what is playing is also written every 30 s, not only on a switch or a stop:
+        # a crash, a power cut or a killed process used to lose it (one row, under a millisecond)
+        self._checkpoint = QTimer(self)
+        self._checkpoint.setInterval(30_000)
+        self._checkpoint.timeout.connect(self._save_resume_quietly)
+        self._checkpoint.start()
 
     # ------------------------------------------------------------ libVLC setup
     POLL_FAST, POLL_IDLE = 120, 1000   # ms between libVLC state checks (see _pace)
@@ -2268,6 +2274,11 @@ class Engine(QObject):
         e = getattr(self, "_playing_entry", None)
         if e is not None and not e["isUrl"] and self._length > 0:
             self._settings.set_resume(e["path"], self._time, self._length)
+
+    def _save_resume_quietly(self):
+        e = getattr(self, "_playing_entry", None)
+        if self._state == "playing" and e is not None and not e["isUrl"] and self._length > 0:
+            self._settings.set_resume(e["path"], self._time, self._length, notify=False)
 
     # ---------------------------------------------------------------- polling
     def _wake(self):

@@ -254,11 +254,6 @@ def child(name: str):
     limit = float(os.environ.get("REFRATA_SCENARIO_TIMEOUT", sc.timeout))
     H.hang_dump = open(Path(os.environ["REFRATA_DATA"]) / "hang_native.txt", "w")
     faulthandler.dump_traceback_later(max(10, limit - 15), exit=False, file=H.hang_dump)
-    # and a native one (needs no GIL): every thread's Python stack shortly before the kill
-    import faulthandler
-    limit = float(os.environ.get("REFRATA_SCENARIO_TIMEOUT", sc.timeout))
-    H.hang_dump = open(Path(os.environ["REFRATA_DATA"]) / "hang_native.txt", "w")
-    faulthandler.dump_traceback_later(max(10, limit - 15), exit=False, file=H.hang_dump)
     result = {"name": name, "ok": False, "error": "", "cleanup_error": "", "qt": [], "notes": H.notes,
               "pyerrors": H.errors}
 
@@ -334,6 +329,26 @@ def _resume_saved(min_ms=10_000):
 @scenario()
 def quit_idle():
     pass
+
+
+@scenario(verify=_resume_saved())
+def killed_while_playing_keeps_the_place():
+    """No quit at all (a crash, a power cut, the Task Manager): the place is still in history.db,
+    written by the engine every 30 s while something plays (shortened to 1 s here)."""
+    e = eng()
+    e._checkpoint.setInterval(1000)
+    e.openFiles([str(H.fx["video"])])
+    playing_media(video=True)
+    e.seek(10_500)   # the clip is 30 s: past 15 s it counts as watched to the end (no place kept)
+    wait(lambda: e.time >= 10_200, 5, "seek")
+    pump(1.6)
+    Path(os.environ["REFRATA_SCENARIO_OUT"]).write_text(
+        json.dumps({"name": "killed_while_playing_keeps_the_place", "ok": True, "notes": H.notes}), encoding="utf8")
+    if sys.platform == "win32":   # like the Task Manager: no cleanup, no exit handlers
+        import ctypes
+        k = ctypes.windll.kernel32
+        k.TerminateProcess(ctypes.c_void_p(-1), 0)   # -1: this process
+    os._exit(0)
 
 
 @scenario()

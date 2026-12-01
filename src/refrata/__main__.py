@@ -190,7 +190,7 @@ class AppParts:
         # an earlier one failed: a step that throws must not leave the hook installed or libVLC
         # running into the process teardown.
         steps = [self.quicklook.shutdown, self.tray.shutdown, self.engine.save_state, self.settings.save,
-                 self.library.shutdown, self.engine.shutdown]
+                 self.library.shutdown, self.engine.shutdown, self.settings.close]
         if self.instance:
             steps.insert(0, self.instance.close)
         if self.mediakeys is not None:

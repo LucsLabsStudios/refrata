@@ -176,6 +176,10 @@ class Settings(QObject):
             except OSError:
                 pass
 
+    def close(self):
+        """Last step at exit (after the engine saved where it stopped): closes history.db."""
+        self._store.close()
+
     def _dirty(self):
         self._save_timer.start()
 
@@ -257,7 +261,9 @@ class Settings(QObject):
         self._store.played(path, title, h["time"])
         self._history_changed()
 
-    def set_resume(self, path, pos, length):
+    def set_resume(self, path, pos, length, notify=True):
+        """notify=False: the engine's periodic save while playing; the row is written, the lists
+        are left alone (they update on the next switch or stop)."""
         h = self._find(path)
         if not h:
             return
@@ -271,7 +277,8 @@ class Settings(QObject):
             h["len"] = int(length)
         h["done"] = h.get("done", False) or done
         self._store.set_position(path, pos, length, done)
-        self._history_changed()
+        if notify:
+            self._history_changed()
 
     def resume_position(self, path) -> int:
         h = self._find(path) or self._store.get(path)
@@ -315,8 +322,8 @@ class Settings(QObject):
         return [dict(h) for h in cached[1]]
 
     def _history_changed(self):
+        # history.db is written as it changes; settings.json no longer holds the history
         self._hrev = self.__dict__.get("_hrev", 0) + 1
-        self._dirty()
         self.historyChanged.emit()
 
     @Property(list, notify=historyChanged)

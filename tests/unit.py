@@ -1059,7 +1059,14 @@ def the_history_keeps_everything():
         m.query = "film 11"
         rows = [m.data(m.index(i), HistoryPageModel.ROLE) for i in range(m.rowCount())]
         check(m.count == len(rows) == 120 and all("11" in r["title"] for r in rows), "filtered by the search box", f"{m.count} {len(rows)}")
+        import datetime as _dt
+        r0 = rows[0]
+        check(r0["day"] == _dt.datetime.fromtimestamp(r0["time"]).strftime("%Y-%m-%d"), "rows carry their local day", str(r0))
+        st.played("C:\\x\\50% off_a.mkv", "50% off_a", 9100)
+        check(st.count("50% off_") == 1, "a % or _ in the search box is plain text")
+        check(st.db.execute("PRAGMA user_version").fetchone()[0] == 1, "the file says its layout version")
         st.close()
+        st.close()   # closing twice (the app's cleanup may run after a test shut things down) is harmless
         db.write_bytes(b"this is not a database" * 100)
         st2 = HistoryStore(db)
         check(st2.fresh and st2.count() == 0 and any(Path(d).glob("history.broken-*.db")),

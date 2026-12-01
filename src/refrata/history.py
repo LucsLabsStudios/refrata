@@ -13,7 +13,6 @@ import sqlite3
 import threading
 import time
 import unicodedata
-from datetime import datetime
 from pathlib import Path
 
 from PySide6.QtCore import Property, QAbstractListModel, QModelIndex, Qt, Signal, Slot
@@ -33,6 +32,7 @@ CREATE TABLE IF NOT EXISTS history (
 CREATE INDEX IF NOT EXISTS history_last ON history(last DESC);
 """
 COLS = "path, title, first, last, plays, pos, len, done"
+VERSION = 1   # PRAGMA user_version: a later layout upgrades the file from this number
 
 
 def fold(text: str) -> str:
@@ -91,6 +91,8 @@ class HistoryStore:
         db.execute("PRAGMA synchronous=NORMAL")
         db.executescript(SCHEMA)
         db.execute("SELECT count(*) FROM history").fetchone()   # fails here on a damaged file
+        if db.execute("PRAGMA user_version").fetchone()[0] < VERSION:
+            db.execute(f"PRAGMA user_version={VERSION}")
         return db
 
     def _write(self, sql, args=()):
@@ -148,17 +150,27 @@ class HistoryStore:
         words = fold(query).split()
         if not words:
             return "", []
-        esc = [w.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") for w in words]
-        return " WHERE " + " AND ".join("key LIKE ? ESCAPE '\\'" for _ in esc), [f"%{w}%" for w in esc]
+        # instr on the folded key: no wildcards to escape ("50%" and "a_b" are plain text)
+        return " WHERE " + " AND ".join("instr(key, ?) > 0" for _ in words), words
 
-    def recent(self, limit: int, offset: int = 0, query: str = "") -> list[dict]:
+    def recent(self, limit: int, offset: int = 0, query: str = "", days: bool = False) -> list[dict]:
+        """Newest first. days=True adds "day" (local date, "YYYY-MM-DD"), worked out by SQLite:
+        in Python it was most of the time a page of 3000 rows took to reload."""
         where, args = self._where(query)
+        cols = COLS + (", CASE WHEN last > 0 THEN date(last, 'unixepoch', 'localtime') ELSE '' END" if days else "")
         try:
-            rows = self.db.execute(f"SELECT {COLS} FROM history{where} ORDER BY last DESC LIMIT ? OFFSET ?",
+            rows = self.db.execute(f"SELECT {cols} FROM history{where} ORDER BY last DESC LIMIT ? OFFSET ?",
                                    (*args, int(limit), int(offset))).fetchall()
         except sqlite3.Error:
             return []
-        return [_row(r) for r in rows]
+        if not days:
+            return [_row(r) for r in rows]
+        out = []
+        for r in rows:
+            d = _row(r)
+            d["day"] = r[8]
+            out.append(d)
+        return out
 
     def count(self, query: str = "") -> int:
         where, args = self._where(query)
@@ -168,7 +180,9 @@ class HistoryStore:
             return 0
 
     def close(self):
+        """At exit: folds the write-ahead log back into history.db and closes it."""
         try:
+            self.db.execute("PRAGMA optimize")
             self.db.close()
         except sqlite3.Error:
             pass
@@ -207,8 +221,9 @@ class HistoryModel(QAbstractListModel):
         want = [r["path"] for r in new]
         keep = set(want)
         have = [r["path"] for r in self.rows]
+        had = set(have)
         gone = [i for i, p in enumerate(have) if p not in keep]
-        moved_or_new = sum(1 for p in want if p not in set(have)) + len(gone)
+        moved_or_new = sum(1 for p in want if p not in had) + len(gone)
         if have and moved_or_new > self.RESET_OVER:
             self.beginResetModel()
             self.rows = list(new)
@@ -265,6 +280,7 @@ class HistoryPageModel(HistoryModel):
         self._end = False
         self._loaded = False     # nothing read until the page asks (it may never be opened)
         self._missing: dict[str, bool] = {}
+        self._asking: set[str] = set()   # paths a worker is checking right now
         self._checked.connect(self._on_checked)
 
     def roleNames(self):
@@ -305,11 +321,10 @@ class HistoryPageModel(HistoryModel):
         self._check(more)
 
     def _fetch(self, offset, limit):
-        rows = self._store.recent(limit, offset, self._query)
+        rows = self._store.recent(limit, offset, self._query, days=True)
         if len(rows) < limit:
             self._end = True
         for r in rows:
-            r["day"] = datetime.fromtimestamp(r["time"]).strftime("%Y-%m-%d") if r["time"] > 0 else ""
             r["url"] = "://" in r["path"]
             r["missing"] = self._missing.get(r["path"], False)
         return rows
@@ -330,9 +345,11 @@ class HistoryPageModel(HistoryModel):
         self._check(rows)
 
     def _check(self, rows):
-        todo = [r["path"] for r in rows if not r["url"] and r["path"] not in self._missing]
+        todo = [r["path"] for r in rows
+                if not r["url"] and r["path"] not in self._missing and r["path"] not in self._asking]
         if not todo:
             return
+        self._asking.update(todo)
 
         def work():
             found = {p: not os.path.exists(p) for p in todo}
@@ -344,6 +361,7 @@ class HistoryPageModel(HistoryModel):
         threading.Thread(target=work, daemon=True, name="history-exists").start()
 
     def _on_checked(self, found: dict):
+        self._asking.difference_update(found)
         self._missing.update(found)
         for i, r in enumerate(self.rows):
             m = found.get(r["path"])

@@ -20,6 +20,8 @@ ship updated components only (libVLC, yt-dlp, python-vlc) after passing the full
   history.db is set aside and a new one started; the app never stops over it.
 - Home: the "Recently played" shelf's button now opens the History ("See all") instead of clearing
   it, and the counter shows how many entries the History holds.
+- Where you stopped is also saved every 30 seconds while something plays, not only when you switch
+  or stop: a crash, a power cut or closing Refrata from the Task Manager no longer loses it.
 
 ## [2.1.0] - 2026-11-26
 Brought over from [Cine60](https://github.com/adrianobbarcelos/Cine60), a fork of Refrata by
