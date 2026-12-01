@@ -265,7 +265,7 @@ Flickable {
                     { icon: "video", value: library.videoCount, label: qsTr("Vídeos na biblioteca"), page: 1 },
                     { icon: "music", value: library.audioCount, label: qsTr("Músicas e áudios"), page: 2 },
                     { icon: "clock", value: Math.round(library.totalHours), label: qsTr("Horas de conteúdo"), page: 1 },
-                    { icon: "history", value: page.history.length, label: qsTr("Reproduzidos recentemente"), page: 3 },
+                    { icon: "history", value: settings.historyAll.count, label: qsTr("No histórico"), page: 6 },
                 ]
                 Rectangle {
                     objectName: "stat_" + index
@@ -290,7 +290,7 @@ Flickable {
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 0
                         Text {
-                            text: modelData.value + (library.scanning && modelData.page !== 3 ? "…" : "")
+                            text: modelData.value + (library.scanning && modelData.page !== 6 ? "…" : "")
                             color: theme.text; font.family: theme.displayFont
                             font.pixelSize: 30; font.weight: Font.DemiBold
                             font.features: { "tnum": 1 }
@@ -307,8 +307,8 @@ Flickable {
             visible: !page.searching && page.history.length > 0
             width: parent.width
             title: qsTr("Reproduzidos recentemente")
-            actionText: qsTr("Limpar")
-            onAction: settings.clearHistory()
+            actionText: qsTr("Ver tudo")
+            onAction: page.jump(6)
             model: settings.historyModel
             delegate: MediaCard {
                 width: 300

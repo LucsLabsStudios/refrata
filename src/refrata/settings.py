@@ -7,6 +7,8 @@ from pathlib import Path
 from PySide6.QtCore import Property, QAbstractListModel, QModelIndex, QObject, Qt, QTimer, QUrl, Signal, Slot
 from PySide6.QtQml import QJSValue
 
+from .history import HistoryModel, HistoryPageModel, HistoryStore
+
 _LOCAL = Path(os.environ.get("LOCALAPPDATA", Path.home()))
 DATA_DIR = Path(os.environ.get("REFRATA_DATA") or _LOCAL / "Refrata")
 LEGACY_DIR = _LOCAL / "BestVLC"  # the app was called Best VLC before 1.0.0 shipped
@@ -121,62 +123,6 @@ def _clean_history(raw) -> list[dict]:
     return out
 
 
-class HistoryModel(QAbstractListModel):
-    """The recently-played shelf. Playing a file moves its card to the front and saving the
-    position updates one card: the shelf's cards are not torn down and rebuilt (with their
-    pictures and effects) on every track change. One role, so delegates use `modelData.*`."""
-
-    ROLE = Qt.ItemDataRole.UserRole + 1
-
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self.rows: list[dict] = []
-
-    def roleNames(self):
-        return {self.ROLE: b"modelData"}
-
-    def rowCount(self, parent=QModelIndex()):
-        return 0 if parent.isValid() else len(self.rows)
-
-    def data(self, index, role=Qt.ItemDataRole.DisplayRole):
-        if role == self.ROLE and 0 <= index.row() < len(self.rows):
-            return self.rows[index.row()]
-        return None
-
-    def sync(self, new: list[dict]):
-        old = self.rows
-        op, np_ = [r["path"] for r in old], [r["path"] for r in new]
-        if op == np_:
-            for i, (a, b) in enumerate(zip(old, new)):
-                if a != b:
-                    self.rows[i] = b
-                    ix = self.index(i)
-                    self.dataChanged.emit(ix, ix, [self.ROLE])
-            return
-        if np_ and np_[1:] == [p for p in op if p != np_[0]][: len(np_) - 1]:
-            # the usual case: one file went (or came in) at the front
-            p = np_[0]
-            if p in op:
-                i = op.index(p)
-                self.beginMoveRows(QModelIndex(), i, i, QModelIndex(), 0)
-                self.rows.insert(0, self.rows.pop(i))
-                self.endMoveRows()
-            else:
-                self.beginInsertRows(QModelIndex(), 0, 0)
-                self.rows.insert(0, new[0])
-                self.endInsertRows()
-            while len(self.rows) > len(new):
-                n = len(self.rows) - 1
-                self.beginRemoveRows(QModelIndex(), n, n)
-                self.rows.pop()
-                self.endRemoveRows()
-            self.sync(new)   # now same order: refresh changed fields
-            return
-        self.beginResetModel()
-        self.rows = list(new)
-        self.endResetModel()
-
-
 class Settings(QObject):
     changed = Signal(str)
     historyChanged = Signal()
@@ -185,21 +131,29 @@ class Settings(QObject):
         super().__init__(parent)
         self._path = DATA_DIR / "settings.json"
         self._data = dict(DEFAULTS)
-        self._history: list[dict] = []  # newest first: {path,title,time,pos,len}
+        self._history: list[dict] = []  # the newest RECENT entries: {path,title,time,pos,len,...}
+        old_history = []
         try:
             raw = json.loads(self._path.read_text(encoding="utf8"))
             if isinstance(raw, dict):
                 self._data.update(_clean_settings(raw.get("settings")))
-                self._history = _clean_history(raw.get("history"))
+                old_history = _clean_history(raw.get("history"))
         except Exception:
             pass   # unreadable or not JSON: start from the defaults
         # "open files in the quick player" is gone (2.0.2): a double-click opens the app, Space
         # previews; the old keys leave settings.json
         for gone in ("quickOpen", "quickOpenReset"):
             self._data.pop(gone, None)
+        # the history: its own database since 2.2, which takes in what settings.json held (300 at most)
+        self._store = HistoryStore(DATA_DIR / "history.db")
+        if self._store.fresh and old_history:
+            self._store.import_rows(old_history)
+        self._history = self._store.recent(self.RECENT)
         self._hmodel = HistoryModel(self)
         self._hmodel.sync(self._visible_history())
+        self._pmodel = HistoryPageModel(self._store, self)
         self.historyChanged.connect(lambda: self._hmodel.sync(self._visible_history()))
+        self.historyChanged.connect(self._pmodel.refresh)
         self._save_timer = QTimer(self)
         self._save_timer.setSingleShot(True)
         self._save_timer.setInterval(800)
@@ -210,7 +164,7 @@ class Settings(QObject):
         tmp = self._path.with_suffix(".tmp")
         try:
             tmp.write_text(
-                json.dumps({"settings": self._data, "history": self._history[:300]}, ensure_ascii=False, indent=1),
+                json.dumps({"settings": self._data}, ensure_ascii=False, indent=1),
                 encoding="utf8",
             )
             os.replace(tmp, self._path)
@@ -283,6 +237,8 @@ class Settings(QObject):
         self.setValue("folders", f)
 
     # history / resume ------------------------------------------------------
+    RECENT = 300          # entries kept in memory (the home shelf, the network page, resume points)
+
     def _find(self, path):
         for h in self._history:
             if h["path"] == path:
@@ -290,30 +246,39 @@ class Settings(QObject):
         return None
 
     def add_history(self, path, title):
-        h = self._find(path) or {"path": path, "title": title, "pos": 0, "len": 0}
+        h = self._find(path) or self._store.get(path) or {"path": path, "title": title, "pos": 0, "len": 0, "plays": 0, "done": False}
         if h in self._history:
             self._history.remove(h)
         h["time"] = time.time()
         h["title"] = title
+        h["plays"] = h.get("plays", 0) + 1
         self._history.insert(0, h)
+        del self._history[self.RECENT:]
+        self._store.played(path, title, h["time"])
         self._history_changed()
 
     def set_resume(self, path, pos, length):
         h = self._find(path)
         if not h:
             return
+        # watched to the end (or the end of the file reached): marked as watched for good
+        done = bool(length and pos > length - 15_000) or (pos == 0 and length == 0 and h.get("len", 0) > 0)
         # don't resume near the very start / end
         if pos < 10_000 or (length and pos > length - 15_000):
             pos = 0
-        h["pos"], h["len"] = int(pos), int(length)
+        h["pos"] = int(pos)
+        if length:
+            h["len"] = int(length)
+        h["done"] = h.get("done", False) or done
+        self._store.set_position(path, pos, length, done)
         self._history_changed()
 
     def resume_position(self, path) -> int:
-        h = self._find(path)
+        h = self._find(path) or self._store.get(path)
         return int(h["pos"]) if h else 0
 
     def resume_length(self, path) -> int:
-        h = self._find(path)
+        h = self._find(path) or self._store.get(path)
         return int(h.get("len", 0)) if h else 0
 
     VISIBLE = 40          # entries the home page and the network page show
@@ -362,12 +327,19 @@ class Settings(QObject):
     def historyModel(self):
         return self._hmodel
 
+    @Property(QObject, constant=True)
+    def historyAll(self):
+        """Everything ever played, for the History page (refrata/history.py)."""
+        return self._pmodel
+
     @Slot(str)
     def removeHistory(self, path):
         self._history = [h for h in self._history if h["path"] != path]
+        self._store.remove(path)
         self._history_changed()
 
     @Slot()
     def clearHistory(self):
         self._history = []
+        self._store.clear()
         self._history_changed()

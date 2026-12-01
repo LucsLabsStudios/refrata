@@ -35,6 +35,20 @@ CAP = r"Software\LucsLabs Studios\Refrata\Capabilities"
 FAILS: list[str] = []
 
 
+
+def history_rows(data_dir) -> list[dict]:
+    """The watch history the app wrote (history.db since 2.2), newest first."""
+    import sqlite3
+    db_path = Path(data_dir) / "history.db"
+    if not db_path.exists():
+        return []
+    db = sqlite3.connect(str(db_path))
+    try:
+        return [{"path": p, "pos": pos, "len": ln} for p, pos, ln in
+                db.execute("SELECT path, pos, len FROM history ORDER BY last DESC")]
+    finally:
+        db.close()
+
 def ok(cond, what, detail=""):
     print(f"  {'PASS' if cond else 'FAIL'}  {what}" + (f" — {detail}" if detail and not cond else ""), flush=True)
     if not cond:

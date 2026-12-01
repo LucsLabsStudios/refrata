@@ -485,7 +485,7 @@ Flickable {
                 loop: qsTr("Repetir um trecho (A-B)"), onTop: qsTr("Sempre no topo"),
                 info: qsTr("Informações da mídia"), rotate: qsTr("Girar o vídeo 90°"),
                 pip: qsTr("Picture-in-picture"), open: qsTr("Abrir arquivos"),
-                stream: qsTr("Abrir stream de rede"), settings: qsTr("Ajustes")
+                stream: qsTr("Abrir stream de rede"), history: qsTr("Histórico"), settings: qsTr("Ajustes")
             })
             Text {
                 width: parent.width; wrapMode: Text.WordWrap; bottomPadding: 12

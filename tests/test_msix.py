@@ -34,6 +34,20 @@ WACK = Path(os.environ.get("ProgramFiles(x86)", "")) / "Windows Kits" / "10" / "
 FAILS: list[str] = []
 
 
+
+def history_rows(data_dir) -> list[dict]:
+    """The watch history the app wrote (history.db since 2.2), newest first."""
+    import sqlite3
+    db_path = Path(data_dir) / "history.db"
+    if not db_path.exists():
+        return []
+    db = sqlite3.connect(str(db_path))
+    try:
+        return [{"path": p, "pos": pos, "len": ln} for p, pos, ln in
+                db.execute("SELECT path, pos, len FROM history ORDER BY last DESC")]
+    finally:
+        db.close()
+
 def ok(cond, what, detail=""):
     print(f"  {'PASS' if cond else 'FAIL'}  {what}" + (f" — {detail}" if detail and not cond else ""), flush=True)
     if not cond:
@@ -261,9 +275,8 @@ def test(skip_selftest: bool):
         ok(wait_exit(pid, 15) in (0, "gone"), "closing the window exits cleanly")
     # Windows may keep AppData writes in the package's private folder or let them through
     cache = Path(os.environ["LOCALAPPDATA"]) / "Packages" / pfn
-    places = (list(cache.rglob("Refrata/settings.json")) if cache.exists() else []) + [real / "settings.json"]
-    found = [s for s in places if s.exists() and any(
-        Path(x["path"]) == media for x in json.loads(s.read_text(encoding="utf8")).get("history", []))]
+    places = (list(cache.rglob("Refrata/history.db")) if cache.exists() else []) + [real / "history.db"]
+    found = [s for s in places if s.exists() and any(Path(x["path"]) == media for x in history_rows(s.parent))]
     ok(bool(found), "file recorded in the history on exit", ", ".join(map(str, places)))
     restore_real()
 

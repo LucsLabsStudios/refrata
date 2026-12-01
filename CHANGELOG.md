@@ -7,6 +7,20 @@ All notable changes to Refrata are listed here, newest first. Each version links
 The project follows [Semantic Versioning](https://semver.org/). Patch releases (`1.4.x`) can also
 ship updated components only (libVLC, yt-dlp, python-vlc) after passing the full test suite.
 
+## [2.2.0] - 2026-12-01
+### Added
+- History (Ctrl+H, and a new button on the side bar): everything ever played, files and links, kept
+  with no limit until you remove it. Grouped by day, with a search that ignores accents and case,
+  where you stopped ("Stopped at 4:10 of 10:00"), what you watched to the end, how many times, and
+  files that were moved or are on a drive that is not connected. Click to pick up where you stopped;
+  remove one entry, or clear everything with a second click to confirm. Asked for by viewers.
+### Changed
+- The history lives in its own database (history.db, SQLite) instead of settings.json, where it was
+  cut at the 300 newest entries. The old list is carried over the first time 2.2 starts. A damaged
+  history.db is set aside and a new one started; the app never stops over it.
+- Home: the "Recently played" shelf's button now opens the History ("See all") instead of clearing
+  it, and the counter shows how many entries the History holds.
+
 ## [2.1.0] - 2026-11-26
 Brought over from [Cine60](https://github.com/adrianobbarcelos/Cine60), a fork of Refrata by
 adrianobbarcelos (GPL-3.0).

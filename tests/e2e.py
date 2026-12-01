@@ -288,7 +288,7 @@ def t01_app_boots_without_qml_warnings():
             return True
         except LookupError:
             return False
-    for name in ["sidebar", "homePage", "videosPage", "musicPage", "queuePage", "networkPage",
+    for name in ["sidebar", "homePage", "videosPage", "musicPage", "queuePage", "networkPage", "historyPage",
                  "settingsPage", "miniPlayer", "playerView", "mediaMenu", "toast", "dropArea"]:
         wait(lambda: found(name), 5, f"{name} is built")
 
@@ -705,6 +705,36 @@ def t18_resume_playback_and_history():
     wait(lambda: s.resume_position(p) == 0, 3, "finished media resets resume point")
     hist = [h["path"] for h in s.history]
     check(p in hist and hist[0] == p, "history ordered newest first")
+    row = s._store.get(p)
+    check(row and row["done"] and row["plays"] >= 4, "the end marks it watched, and every play is counted", str(row))
+    # the History page: the row is there, found by the search, and goes with its remove button
+    win().setProperty("playerOpen", False)
+    win().setProperty("page", 6)
+    page = None
+    def built():
+        nonlocal page
+        try:
+            page = C.parts.find("historyPage")
+            return True
+        except LookupError:
+            return False
+    wait(built, 5, "history page built")
+    hm = s.historyAll
+    wait(lambda: hm.rowCount() > 0, 3, "history page lists what was played")
+    first = hm.data(hm.index(0), hm.ROLE)
+    check(first["path"] == p and first["done"], "newest first, marked watched", str(first))
+    hm.query = Path(p).stem.upper()
+    check(hm.count >= 1 and all(Path(p).stem.lower() in hm.data(hm.index(i), hm.ROLE)["path"].lower() for i in range(hm.rowCount())),
+          "the search finds it, whatever the case", f"{hm.count}")
+    hm.query = "zz-nothing-like-this-zz"
+    check(hm.count == 0 and hm.rowCount() == 0, "and finds nothing for a made-up word")
+    hm.query = ""
+    pump(0.3)
+    row0 = find_under(page, "historyRow0")
+    rm = find_under(row0, "historyRemove")
+    click(C.parts, rm)
+    wait(lambda: s._store.get(p) is None, 2, "the remove button takes it out of the database")
+    win().setProperty("page", 0)
     s.removeHistory(p)
     check(p not in [h["path"] for h in s.history], "remove from history")
     stop_playback()
@@ -772,7 +802,7 @@ def t21_errors_and_bad_input():
 def t22_sidebar_navigation_with_mouse():
     win().setProperty("playerOpen", False)
     pump(0.6)
-    for i in [1, 2, 3, 4, 5, 0]:
+    for i in [1, 2, 3, 6, 4, 5, 0]:
         click(C.parts, f"nav{i}")
         wait(lambda: win().property("page") == i, 2, f"page {i} after clicking nav{i}")
         pump(0.35)
@@ -2641,9 +2671,15 @@ def t99_shutdown_persists_state():
     C.parts.engine.save_state()
     s.save()
     C.parts.library.shutdown()
-    data = json.loads((TMP / "data" / "settings.json").read_text(encoding="utf8"))
-    entry = [h for h in data["history"] if h["path"] == p][0]
-    check(24000 < entry["pos"] < 28000, "resume position written on shutdown", str(entry["pos"]))
+    import sqlite3
+    db = sqlite3.connect(str(TMP / "data" / "history.db"))
+    try:
+        pos = db.execute("SELECT pos FROM history WHERE path = ?", (p,)).fetchone()[0]
+    finally:
+        db.close()
+    check(24000 < pos < 28000, "resume position written on shutdown (history.db)", str(pos))
+    check("history" not in json.loads((TMP / "data" / "settings.json").read_text(encoding="utf8")),
+          "and the history is no longer in settings.json")
     check((TMP / "data" / "library.json").exists(), "library cache written on shutdown")
     check(not C.parts.library._thumbs.is_alive(), "thumbnailer thread stopped")
     C.parts.engine.shutdown()

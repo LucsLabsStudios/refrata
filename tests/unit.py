@@ -1026,6 +1026,82 @@ def reading_the_history_does_not_ask_the_disk_each_time():
 
 
 @test
+def the_history_keeps_everything():
+    """2.2: the watch history is in history.db, without the 300-entry cap of settings.json. It takes in
+    the old list once, counts plays, marks what was watched to the end, searches without accents,
+    pages through the list, and a damaged file is set aside instead of stopping the app."""
+    _qt()
+    import tempfile
+    from refrata.history import HistoryPageModel, HistoryStore, fold
+    check(fold("AÇÃO Ñandú") == "acao nandu", "search text is folded", fold("AÇÃO Ñandú"))
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        db = Path(d) / "history.db"
+        st = HistoryStore(db)
+        check(st.fresh, "a new file is fresh (the old history is imported only then)")
+        st.import_rows([{"path": f"C:\\v\\Ação {i}.mp4", "title": f"Ação {i}", "time": 1000 - i, "pos": 5000, "len": 60000}
+                        for i in range(300)])
+        for i in range(1200):
+            st.played(f"C:\\x\\film {i}.mkv", f"Film {i}", 2000 + i)
+        check(st.count() == 1500, "nothing is cut: 1500 entries", str(st.count()))
+        st.played("C:\\x\\film 3.mkv", "Film 3", 9000)
+        top = st.recent(1)[0]
+        check(top["path"] == "C:\\x\\film 3.mkv" and top["plays"] == 2 and top["first"] == 2003, "a replay moves it up and counts it", str(top))
+        st.set_position("C:\\x\\film 3.mkv", 0, 0, done=True)
+        g = st.get("C:\\x\\film 3.mkv")
+        check(g["done"] and g["len"] == 0, "the end marks it watched")
+        check(st.count("acao") == 300 and st.count("ação 29") == 13 and st.count("100% _") == 0,
+              "search: no accents, every word, % and _ taken literally", f"{st.count('acao')} {st.count('ação 29')}")
+        m = HistoryPageModel(st)
+        check(m.rowCount() == HistoryPageModel.PAGE and m.canFetchMore(), "the page reads one page at a time")
+        while m.canFetchMore():
+            m.fetchMore()
+        check(m.rowCount() == 1500, "and reaches the end", str(m.rowCount()))
+        m.query = "film 11"
+        rows = [m.data(m.index(i), HistoryPageModel.ROLE) for i in range(m.rowCount())]
+        check(m.count == len(rows) == 120 and all("11" in r["title"] for r in rows), "filtered by the search box", f"{m.count} {len(rows)}")
+        st.close()
+        db.write_bytes(b"this is not a database" * 100)
+        st2 = HistoryStore(db)
+        check(st2.fresh and st2.count() == 0 and any(Path(d).glob("history.broken-*.db")),
+              "a damaged file is kept aside and a new history starts")
+        st2.close()
+
+
+@test
+def history_lists_change_in_place():
+    """The shelf and the History page apply a change row by row (a replay moves one row up, a
+    removal takes one out), never by rebuilding: checked by Qt's model tester over random changes."""
+    _qt()
+    import random
+    from PySide6.QtTest import QAbstractItemModelTester
+    from refrata.history import HistoryModel
+    m = HistoryModel()
+    QAbstractItemModelTester(m, QAbstractItemModelTester.FailureReportingMode.Fatal)
+    resets = []
+    m.modelReset.connect(lambda: resets.append(1))
+    rnd, cur = random.Random(7), []
+    pool = [f"p{i}" for i in range(60)]
+    for step in range(1500):
+        new, op = list(cur), rnd.random()
+        if op < 0.4 and new:
+            x = rnd.choice(new); new.remove(x); new.insert(0, x)
+        elif op < 0.7:
+            x = rnd.choice(pool)
+            if x in new:
+                new.remove(x)
+            new.insert(0, x)
+        elif op < 0.85 and new:
+            new.remove(rnd.choice(new))
+        elif op < 0.9:
+            new = rnd.sample(pool, rnd.randint(0, 50))
+        rows = [{"path": x, "v": rnd.randint(0, 2)} for x in new]
+        m.sync(rows)
+        check(m.rows == rows, "rows match after each change", str(step))
+        cur = new
+    check(len(resets) < 160, "rebuilt only for wholesale changes", str(len(resets)))
+
+
+@test
 def opening_log_says_where_the_time_went():
     """refrata/opening.py: one line per opened file, its steps counted from the launcher's start when
     Explorer handed it over, from the process's start on a cold start, else from the request."""

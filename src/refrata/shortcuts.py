@@ -41,6 +41,7 @@ DEFAULTS = {
     "pip": "Ctrl+P",
     "open": "Ctrl+O",
     "stream": "Ctrl+L",
+    "history": "Ctrl+H",
     "settings": "Ctrl+,",
 }
 RESERVED = {"Esc", "F11"}

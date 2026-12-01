@@ -309,10 +309,23 @@ def child(name: str):
 
 
 # ============================================================ scenarios: quit in every state
+def history_rows(data_dir) -> list[dict]:
+    """The watch history the app wrote (history.db since 2.2), newest first."""
+    import sqlite3
+    db_path = Path(data_dir) / "history.db"
+    if not db_path.exists():
+        return []
+    db = sqlite3.connect(str(db_path))
+    try:
+        return [{"path": p, "pos": pos, "len": ln} for p, pos, ln in
+                db.execute("SELECT path, pos, len FROM history ORDER BY last DESC")]
+    finally:
+        db.close()
+
+
 def _resume_saved(min_ms=10_000):
     def verify(data: Path):
-        s = json.loads((data / "settings.json").read_text(encoding="utf8"))
-        hist = s.get("history", [])
+        hist = history_rows(data)
         check(hist and hist[0].get("pos", 0) >= min_ms, "resume position saved at quit",
               str(hist[:1]))
     return verify
@@ -723,6 +736,23 @@ def corrupt_settings_wrong_shapes():
     playing_media(video=False)
     win().setProperty("page", 0)
     pump(0.5)
+
+
+@scenario(setup=lambda d: _write(d, "history.db", b"SQLite format 3\x00" + bytes(range(256)) * 40))
+def corrupt_history_database():
+    """A damaged history.db is set aside: the app starts, plays, records the play and shows the
+    History page."""
+    e = eng()
+    e.openFiles([str(H.fx["video"])])
+    playing_media(video=True)
+    s = H.parts.settings
+    check(s._store.get(str(H.fx["video"])) is not None, "the play is in the new history")
+    win().setProperty("playerOpen", False)
+    win().setProperty("page", 6)
+    pump(0.5)
+    wait(lambda: s.historyAll.rowCount() >= 1, 3, "history page lists it")
+    data = Path(os.environ["REFRATA_DATA"])
+    check(any(data.glob("history.broken-*.db")), "the damaged file was kept aside")
 
 
 @scenario(setup=lambda d: _write(d, "library.json", "[1, 2, 3]"))

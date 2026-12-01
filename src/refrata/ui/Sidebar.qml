@@ -9,13 +9,19 @@ Item {
     signal aboutRequested()
     width: 96
 
+    // `page` is the page's number in Main.qml (settings is 5, at the bottom; history came after it)
     readonly property var items: [
-        { icon: "home", tip: qsTr("Início") },
-        { icon: "video", tip: qsTr("Vídeos") },
-        { icon: "music", tip: qsTr("Músicas") },
-        { icon: "queue", tip: qsTr("A seguir") },
-        { icon: "globe", tip: qsTr("Streams de rede") },
+        { icon: "home", tip: qsTr("Início"), page: 0 },
+        { icon: "video", tip: qsTr("Vídeos"), page: 1 },
+        { icon: "music", tip: qsTr("Músicas"), page: 2 },
+        { icon: "queue", tip: qsTr("A seguir"), page: 3 },
+        { icon: "history", tip: qsTr("Histórico"), page: 6 },
+        { icon: "globe", tip: qsTr("Streams de rede"), page: 4 },
     ]
+    readonly property int slot: {
+        for (var i = 0; i < items.length; i++) if (items[i].page === current) return i
+        return -1
+    }
 
     // logo (LucsLabs prism) — click opens the About card
     Image {
@@ -48,8 +54,8 @@ Item {
             id: sel
             width: 48; height: 48; radius: 24
             x: 8
-            y: 10 + root.current * (48 + 8)
-            visible: root.current >= 0 && root.current < root.items.length
+            y: 10 + Math.max(0, root.slot) * (48 + 8)
+            visible: root.slot >= 0
             color: theme.inverse
             Behavior on y { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
         }
@@ -60,20 +66,20 @@ Item {
             Repeater {
                 model: root.items
                 Item {
-                    objectName: "nav" + index
+                    objectName: "nav" + modelData.page
                     width: 48; height: 48
                     Rectangle {
                         anchors.fill: parent; radius: 24
-                        color: ma.containsMouse && root.current !== index ? (theme.dark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(0, 0, 0, 0.05)) : "transparent"
+                        color: ma.containsMouse && root.current !== modelData.page ? (theme.dark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(0, 0, 0, 0.05)) : "transparent"
                     }
                     Icon {
                         anchors.centerIn: parent
                         name: modelData.icon
                         size: 18
-                        color: root.current === index ? theme.inverseText : theme.textDim
+                        color: root.current === modelData.page ? theme.inverseText : theme.textDim
                         Behavior on color { ColorAnimation { duration: 200; easing.type: Easing.OutCubic } }
                     }
-                    MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.navigate(index) }
+                    MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.navigate(modelData.page) }
                     Tip { text: modelData.tip; shown: ma.containsMouse; anchors.horizontalCenter: undefined; x: parent.width + 14; y: (parent.height - height) / 2 }
                 }
             }

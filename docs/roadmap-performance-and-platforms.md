@@ -44,9 +44,11 @@ Estabilidade (1.4.4)
 - Segunda abertura: espera a confirmação da instância principal por até 5 s (no Linux, e em PCs lentos, abria
   um segundo app completo).
 
-Pendência
-- Atualizações dependem só da conta do GitHub. Recomendado: assinar o manifesto com uma chave Ed25519 guardada
-  fora do repositório e conferir no app. A assinatura de código (SignPath) tira o aviso do SmartScreen.
+Atualizações
+- Feito: cada release leva a assinatura Ed25519 do instalador (nome, SHA-256 e versão), conferida pelo app
+  (`refrata/ed25519.py`, `updater.py`); uma conta do GitHub comprometida sozinha não basta para empurrar uma
+  atualização.
+- Pendente: assinatura de código (SignPath, [code-signing.md](code-signing.md)) para tirar o aviso do SmartScreen.
 
 ### Abertura e instância única (1.4.5)
 

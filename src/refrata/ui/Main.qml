@@ -103,7 +103,7 @@ Window {
     // not while a video plays: building a page holds the UI thread for tens of ms, and every picture
     // on screen waits for that thread (2 dropped 4K60 frames when a file opened from Explorer
     // started playing as the pages were being built); they go on once it is paused or closed
-    Timer { interval: 150; repeat: true; running: win.warmStep >= 0 && win.warmStep < 8 && !(win.playerOpen && player.playing && !player.isAudio); onTriggered: win.warmStep++ }
+    Timer { interval: 150; repeat: true; running: win.warmStep >= 0 && win.warmStep < 9 && !(win.playerOpen && player.playing && !player.isAudio); onTriggered: win.warmStep++ }
     function showAbout() {
         win.page = 5   // builds the settings page at once if it was not yet
         if (settingsSlot.item) settingsSlot.item.showAbout()
@@ -161,7 +161,7 @@ Window {
             y = Screen.virtualY + Math.round((ah - height) / 2)
         }
         restyle()
-        var pages = { home: 0, videos: 1, music: 2, queue: 3, network: 4, settings: 5 }
+        var pages = { home: 0, videos: 1, music: 2, queue: 3, network: 4, settings: 5, history: 6 }
         if (startPanel === "queue") pv.queueOpen = true
         else if (startPanel === "about") Qt.callLater(win.showAbout)
         else if (startPanel) pv.panel = startPanel
@@ -248,6 +248,7 @@ Window {
     Shortcut { sequence: keys.map.open; onActivated: openDialog.open() }
     Shortcut { sequence: keys.map.stream; onActivated: { win.playerOpen = false; win.page = 4 } }
     Shortcut { sequence: keys.map.settings; onActivated: { win.playerOpen = false; win.page = 5 } }
+    Shortcut { sequence: keys.map.history; onActivated: { win.playerOpen = false; win.page = 6 } }
     Shortcut {
         sequence: "Esc"
         onActivated: {
@@ -362,6 +363,18 @@ Window {
                 id: settingsSlot
                 index: 5
                 page: Component { SettingsPage { objectName: "settingsPage"; pictureStatus: pv.pictureStatus; onAddFolder: addFolderDialog.open(); onNotify: (text) => toast.show(text) } }
+            }
+            PageSlot {
+                index: 6
+                page: Component {
+                    HistoryPage {
+                        objectName: "historyPage"
+                        onPlayPaths: (p, i) => win.playPaths(p, i)
+                        onOpenUrl: (u) => { player.openUrl(u); win.playerOpen = true }
+                        onMenu: (path, x, y) => menu.openAt(path, x, y)
+                        onNotify: (text) => toast.show(text)
+                    }
+                }
             }
 
             UpdateBanner {
