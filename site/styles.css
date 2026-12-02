@@ -4,10 +4,21 @@
    Windows moments) and on demos you can touch; text stays still. Only transform, opacity, clip-path
    and filter animate. */
 
+/* fonts, served from the site itself (variable: one file per script serves every weight) */
+@font-face { font-family: "Funnel Display"; font-style: normal; font-weight: 300 800; font-display: swap; src: url("/fonts/funnel-display-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Funnel Display"; font-style: normal; font-weight: 300 800; font-display: swap; src: url("/fonts/funnel-display-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Funnel Sans"; font-style: normal; font-weight: 300 800; font-display: swap; src: url("/fonts/funnel-sans-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Funnel Sans"; font-style: normal; font-weight: 300 800; font-display: swap; src: url("/fonts/funnel-sans-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Fragment Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("/fonts/fragment-mono-400-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Fragment Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("/fonts/fragment-mono-400-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+@property --lit { syntax: "<number>"; inherits: false; initial-value: 0; }
 @property --pos { syntax: "<percentage>"; inherits: true; initial-value: 50%; }
 
 :root {
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  /* a soft spring (a touch past the mark, then settles): presses, the cursor's change, buttons letting go */
+  --ease-spring: linear(0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001 85.4%, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-light: cubic-bezier(0.65, 0, 0.35, 1);
   --bg: #080706;
@@ -24,8 +35,9 @@
   --spectrum: linear-gradient(90deg, #fff4e6 0%, #ffd29f 22%, #ff9a4a 46%, #ff6a2a 66%, #e0398c 100%);
   --gutter: clamp(20px, 4.5vw, 72px);
   --max: 1320px;
-  --sans: "Geist", "Segoe UI Variable Text", system-ui, sans-serif;
-  --mono: "Geist Mono", ui-monospace, "Cascadia Mono", monospace;
+  --display: "Funnel Display", "Segoe UI Variable Display", system-ui, sans-serif;
+  --sans: "Funnel Sans", "Segoe UI Variable Text", system-ui, sans-serif;
+  --mono: "Fragment Mono", ui-monospace, "Cascadia Mono", monospace;
   color-scheme: dark;
   interpolate-size: allow-keywords;
 }
@@ -48,11 +60,11 @@ b { color: var(--ink); font-weight: 600; }
 ::selection { background: rgba(255, 122, 47, 0.35); color: #fff; }
 :focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; border-radius: 6px; }
 
-h1, h2, h3 { margin: 0; font-weight: 500; text-wrap: balance; }
-h1 { font-size: clamp(46px, 6.8vw, 116px); line-height: 0.92; letter-spacing: -0.055em; font-weight: 600; }
+h1, h2, h3 { margin: 0; font-weight: 500; text-wrap: balance; font-family: var(--display); }
+h1 { font-size: clamp(46px, 6.8vw, 116px); line-height: 0.94; letter-spacing: -0.04em; font-weight: 600; }
 /* the accent is weight, not a gradient: the second line is drawn in hairline */
-h1 em { display: inline-block; font-style: normal; font-weight: 200; letter-spacing: -0.05em; white-space: nowrap; }
-h2 { font-size: clamp(36px, 4.8vw, 76px); line-height: 0.98; letter-spacing: -0.048em; font-weight: 500; max-width: 17ch; }
+h1 em { display: inline-block; font-style: normal; font-weight: 300; letter-spacing: -0.035em; white-space: nowrap; }
+h2 { font-size: clamp(36px, 4.8vw, 76px); line-height: 1; letter-spacing: -0.035em; font-weight: 500; max-width: 17ch; }
 h2 .dim, h3 .dim { color: var(--faint); }
 h3 { font-size: 18px; letter-spacing: -0.015em; font-weight: 600; }
 p { text-wrap: pretty; }
@@ -115,9 +127,10 @@ kbd, .keycap {
   display: inline-flex; align-items: center; gap: 8px;
   height: 38px; padding: 0 16px; border-radius: 999px;
   font-size: 14px; font-weight: 600; text-decoration: none;
-  transition: background-color 150ms ease, border-color 150ms ease, transform 160ms var(--ease-out);
+  transition: background-color 200ms var(--ease-out), border-color 200ms var(--ease-out), transform 420ms var(--ease-spring), translate 600ms var(--ease-spring);
+  translate: var(--tx, 0) var(--ty, 0);
 }
-.pill:active { transform: scale(0.97); }
+.pill:active { transform: scale(0.96); transition-duration: 200ms, 200ms, 90ms, 600ms; }
 .pill.ghost { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); }
 .pill.light { background: var(--ink); color: #0b0908; }
 .pill.big { height: 60px; padding: 0 26px; font-size: 15px; }
@@ -141,14 +154,15 @@ kbd, .keycap {
   display: inline-flex; align-items: center; gap: 14px;
   height: 60px; padding: 0 28px 0 22px; border-radius: 999px;
   text-decoration: none; color: #0b0908; background: var(--ink);
-  transition: transform 160ms var(--ease-out), background-color 150ms ease;
+  transition: transform 420ms var(--ease-spring), translate 600ms var(--ease-spring), background-color 200ms var(--ease-out);
+  translate: var(--tx, 0) var(--ty, 0);
 }
 .btn-main::before {
   content: ""; position: absolute; inset: 6px 10px -6px; z-index: -1; border-radius: inherit;
   background: var(--spectrum); filter: blur(18px); opacity: 0.35;
-  transition: opacity 300ms ease, transform 300ms var(--ease-out);
+  transition: opacity 400ms var(--ease-out), transform 500ms var(--ease-spring);
 }
-.btn-main:active { transform: scale(0.97); }
+.btn-main:active { transform: scale(0.96); transition-duration: 90ms, 600ms, 200ms; }
 @media (hover: hover) and (pointer: fine) {
   .btn-main:hover { background: #fff; }
   .btn-main:hover::before { opacity: 0.85; transform: translateY(4px); }
@@ -298,7 +312,7 @@ kbd, .keycap {
 .facts dt { font: 500 11px/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--faint); }
 .facts dd {
   margin: 18px 0 10px; font-size: clamp(64px, 8.4vw, 136px); line-height: 0.85; font-weight: 200;
-  letter-spacing: -0.06em; font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em; font-variant-numeric: tabular-nums;
 }
 .facts dd small { font: 500 0.16em var(--mono); letter-spacing: 0.06em; margin-left: 0.4em; color: var(--amber); vertical-align: 0.4em; }
 .facts dl > div span { color: var(--dim); font-size: 15px; }
@@ -674,8 +688,8 @@ kbd, .keycap {
   max-width: var(--max); margin: 0 auto; padding: 0 var(--gutter);
   display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr); gap: 48px; align-items: end;
 }
-.download h2 { font-size: clamp(56px, 8vw, 132px); line-height: 0.9; letter-spacing: -0.06em; font-weight: 600; max-width: none; }
-.download h2 [data-version] { display: block; font-weight: 200; letter-spacing: -0.05em; color: var(--amber); }
+.download h2 { font-size: clamp(56px, 8vw, 132px); line-height: 0.92; letter-spacing: -0.04em; font-weight: 600; max-width: none; }
+.download h2 [data-version] { display: block; font-weight: 300; letter-spacing: -0.035em; color: var(--amber); }
 .dl-help {
   padding: 28px; border-radius: 22px;
   background: rgba(8, 7, 6, 0.62); border: 1px solid var(--line-strong);
@@ -826,3 +840,68 @@ kbd, .keycap {
 @media (prefers-reduced-motion: reduce) {
   @view-transition { navigation: none; }
 }
+
+/* ------------------------------------------------------------------ the drawn cursor (main.js): a prism that becomes a play button */
+.has-cursor, .has-cursor * { cursor: none !important; }
+.has-cursor .f-range, .has-cursor input, .has-cursor textarea, .has-cursor select { cursor: auto !important; }
+.has-cursor .f-range { cursor: ew-resize !important; }
+.cur { position: fixed; left: 0; top: 0; z-index: 70; pointer-events: none; will-change: transform; transition: opacity 200ms var(--ease-out); }
+.cur.is-away, .cur.is-native { opacity: 0; }
+.cur-arrow {
+  position: absolute; left: -4px; top: -3px; width: 28px; height: 28px; max-width: none; transform-origin: 4px 3px;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+  transition: transform 460ms var(--ease-spring), opacity 220ms var(--ease-out);
+}
+.cur-disc {
+  position: absolute; left: -19px; top: -19px; width: 38px; height: 38px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: rgba(11, 9, 8, 0.62); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.7);
+  opacity: 0; scale: 0.35; rotate: -40deg;
+  transition: scale 520ms var(--ease-spring), rotate 620ms var(--ease-spring), opacity 200ms var(--ease-out);
+}
+.cur-disc svg { translate: 1px 0; }
+.cur-ring {
+  position: absolute; inset: 0; border-radius: 50%; padding: 1.5px;
+  background: conic-gradient(from 0deg, #ffd29f, #ff7a2f, #e0398c, #ff7a2f, #ffd29f);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: cur-spin 3.2s linear infinite; animation-play-state: paused;
+}
+@keyframes cur-spin { to { rotate: 1turn; } }
+.cur.is-press .cur-arrow { transform: scale(0.3) rotate(-30deg); opacity: 0; }
+.cur.is-press .cur-disc { opacity: 1; scale: 1; rotate: 0deg; }
+.cur.is-press .cur-ring { animation-play-state: running; }
+.cur.is-down .cur-disc { scale: 0.82; transition-duration: 120ms, 620ms, 200ms; }
+.cur.is-down .cur-arrow { transform: scale(0.84); transition-duration: 120ms, 220ms; }
+
+/* ------------------------------------------------------------------ light on what the pointer touches (main.js sets --mx/--my) */
+.lit-on :is(.specs article, .sheet li, .faq details, .dl-help, .steps li, .engine-note, .split-shot) { position: relative; }
+.lit-on :is(.specs article, .sheet li, .faq details, .dl-help, .steps li, .engine-note)::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 150, 70, 0.09), transparent 70%);
+  opacity: 0; transition: opacity 500ms var(--ease-out);
+}
+/* a glass edge: the border catches the light where the pointer is */
+.lit-on :is(.dl-help, .split-shot:not(.music-stack))::before {
+  content: ""; position: absolute; inset: 0; z-index: 3; border-radius: 18px; padding: 1px; pointer-events: none;
+  background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 200, 140, 0.75), rgba(224, 57, 140, 0.25) 45%, transparent 70%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0; transition: opacity 500ms var(--ease-out);
+}
+.lit-on .split-shot:not(.music-stack)::after {
+  content: ""; position: absolute; inset: 0; z-index: 2; border-radius: 18px; pointer-events: none; mix-blend-mode: screen;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 190, 120, 0.1), transparent 65%);
+  opacity: 0; transition: opacity 600ms var(--ease-out);
+}
+.lit-on .is-lit::after, .lit-on .is-lit::before { opacity: 1; }
+/* headings: the letters under the light warm up, and cool down again when it leaves */
+.lit-on h2 {
+  background: radial-gradient(300px circle at var(--mx, -999px) var(--my, -999px),
+    color-mix(in oklab, #fff8ef calc(var(--lit) * 100%), var(--ink)) 0%,
+    color-mix(in oklab, #ffc48a calc(var(--lit) * 100%), var(--ink)) 30%, var(--ink) 60%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  transition: --lit 700ms var(--ease-out);
+}
+.lit-on h2.is-lit { --lit: 1; }

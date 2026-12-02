@@ -317,19 +317,34 @@ document.querySelectorAll(".lang-switch a").forEach((a) =>
   })
 );
 
-// ------------------------------------------------------------------ the pointer's trail of light
-// The pointer moves like a ray through the prism: a bright core that, as it ages, fans out into the
-// page's spectrum (amber, ember, magenta) and fades in under half a second. A click lets go a small
-// ring of the same light. Mouse only, never with reduced motion; drawn only while something is moving,
-// on one canvas, in additive light (it can only brighten, never hide what is under it).
+// ------------------------------------------------------------------ the pointer: a prism, its ray of light, and what the light touches
+// One module, one requestAnimationFrame loop, and it sleeps when nothing moves.
+// - The cursor is drawn by the page so it can change shape: a prism arrow that turns into a play
+//   button over anything you can press. It sits exactly under the mouse in the frame the mouse moved
+//   (no easing on the cursor itself: a cursor that lags reads as broken).
+// - The ray behind it: a tapered ribbon whose head follows the mouse on a soft spring and whose tail
+//   fans out into the page's spectrum as it ages, then fades (about half a second).
+// - What it touches: headings light up where the ray passes, boxes and rows catch it on their surface
+//   and edge, the main buttons lean towards it and spring back.
+// Mouse only. With reduced motion the system cursor (the CSS one, an SVG) stays, and the ray, the
+// leaning and the morph are off; the light on headings and boxes is not motion, so it stays.
 (() => {
   const fine = matchMedia("(hover: hover) and (pointer: fine)");
   const still = matchMedia("(prefers-reduced-motion: reduce)");
-  let canvas = null, ctx = null, raf = 0, w = 0, h = 0;
-  const pts = [], rings = [];
-  const LIFE = 420, RING = 520, MAX = 90;
-  // core first, then the three bands that split off it (rgb, side)
+  const PRESS = "a, button, summary, label, [role='tab'], .scrub-track";
+  const NATIVE = ".f-range, input, textarea, select";
+  const LIT = ".specs article, .sheet li, .faq details, .dl-help, .steps li, .engine-note, .split-shot, h2";
+  const MAGNET = ".btn-main, .pill.light, .pill.big";
+  const LIFE = 560, RING = 650, MAXPTS = 64;
   const BANDS = [["255, 214, 160", -1], ["255, 122, 47", 0], ["224, 57, 140", 1]];
+
+  let on = false, motion = false, raf = 0, last = 0;
+  let canvas, ctx, w = 0, h = 0, cur;
+  const mouse = { x: -100, y: -100, seen: false, moved: false };
+  const head = { x: -100, y: -100 };
+  let pts = [], rings = [], lit = null, magnet = null;
+
+  const wake = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
 
   function size() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -337,83 +352,180 @@ document.querySelectorAll(".lang-switch a").forEach((a) =>
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
-  function wake() { if (!raf) raf = requestAnimationFrame(draw); }
+
+  // Chaikin: one pass turns the polyline into a smooth curve without moving its ends
+  function smooth(a) {
+    if (a.length < 3) return a;
+    const out = [a[0]];
+    for (let i = 0; i < a.length - 1; i++) {
+      const p = a[i], q = a[i + 1];
+      out.push({ x: p.x * 0.75 + q.x * 0.25, y: p.y * 0.75 + q.y * 0.25, t: p.t * 0.75 + q.t * 0.25 },
+               { x: p.x * 0.25 + q.x * 0.75, y: p.y * 0.25 + q.y * 0.75, t: p.t * 0.25 + q.t * 0.75 });
+    }
+    out.push(a[a.length - 1]);
+    return out;
+  }
+
+  // a ribbon along the points: width and sideways offset per point, filled from tail (clear) to head
+  function ribbon(P, now, width, offset, rgb, alpha) {
+    const n = P.length;
+    if (n < 2) return;
+    const L = [], R = [];
+    for (let i = 0; i < n; i++) {
+      const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)];
+      let dx = b.x - a.x, dy = b.y - a.y;
+      const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
+      const age = Math.min(1, (now - P[i].t) / LIFE);
+      const half = width(age) / 2, o = offset(age);
+      L.push(P[i].x - dy * (o + half), P[i].y + dx * (o + half));
+      R.push(P[i].x - dy * (o - half), P[i].y + dx * (o - half));
+    }
+    ctx.beginPath();
+    ctx.moveTo(L[0], L[1]);
+    for (let i = 2; i < L.length; i += 2) ctx.lineTo(L[i], L[i + 1]);
+    for (let i = R.length - 2; i >= 0; i -= 2) ctx.lineTo(R[i], R[i + 1]);
+    ctx.closePath();
+    const g = ctx.createLinearGradient(P[0].x, P[0].y, P[n - 1].x, P[n - 1].y);
+    g.addColorStop(0, `rgba(${rgb}, 0)`);
+    g.addColorStop(0.55, `rgba(${rgb}, ${alpha * 0.45})`);
+    g.addColorStop(1, `rgba(${rgb}, ${alpha})`);
+    ctx.fillStyle = g;
+    ctx.fill();
+  }
+
+  function frame(now) {
+    const dt = Math.min(48, now - last); last = now;
+    raf = 0;
+    let busy = false;
+    if (motion) {
+      // the head of the ray follows the mouse on a soft spring (organic, never far behind)
+      const k = 1 - Math.exp(-dt / 22);
+      head.x += (mouse.x - head.x) * k; head.y += (mouse.y - head.y) * k;
+      const lastPt = pts[pts.length - 1];
+      if (mouse.seen && (!lastPt || Math.hypot(head.x - lastPt.x, head.y - lastPt.y) > 0.6)) pts.push({ x: head.x, y: head.y, t: now });
+      while (pts.length && now - pts[0].t > LIFE) pts.shift();
+      if (pts.length > MAXPTS) pts = pts.slice(-MAXPTS);
+      while (rings.length && now - rings[0].t > RING) rings.shift();
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.globalCompositeOperation = "lighter";
+      const P = smooth(pts);
+      if (P.length > 1) {
+        ribbon(P, now, (a) => 3 + 12 * (1 - a), () => 0, "255, 176, 96", 0.16);                              // glow
+        for (const [rgb, side] of BANDS)                                                                     // the spectrum, opening with age
+          ribbon(P, now, (a) => 0.4 + 2.8 * Math.pow(1 - a, 1.3), (a) => side * (0.6 + 10 * a * a), rgb, 0.8);
+        ribbon(P, now, (a) => 2.4 * Math.pow(1 - a, 2.2), () => 0, "255, 248, 239", 0.95);                    // white core
+      }
+      for (const r of rings) {
+        const p = (now - r.t) / RING, e = 1 - Math.pow(1 - p, 4);
+        BANDS.forEach(([rgb], k2) => {
+          ctx.strokeStyle = `rgba(${rgb}, ${0.6 * Math.pow(1 - p, 1.5)})`;
+          ctx.lineWidth = 2 * (1 - p) + 0.4;
+          ctx.beginPath(); ctx.arc(r.x, r.y, 6 + e * (22 + k2 * 7), 0, Math.PI * 2); ctx.stroke();
+        });
+        ctx.fillStyle = `rgba(255, 248, 239, ${0.5 * Math.pow(1 - p, 3)})`;
+        ctx.beginPath(); ctx.arc(r.x, r.y, 3 + e * 6, 0, Math.PI * 2); ctx.fill();
+      }
+      busy = pts.length > 1 || rings.length > 0 || Math.hypot(mouse.x - head.x, mouse.y - head.y) > 0.5;
+      if (!busy) ctx.clearRect(0, 0, w, h);
+    }
+    // light on what is under the pointer: its position inside the element, as CSS variables
+    if (mouse.moved) {
+      mouse.moved = false;
+      for (const el of [lit, magnet]) {
+        if (!el) continue;
+        const r = el.getBoundingClientRect();
+        el.style.setProperty("--mx", `${mouse.x - r.left}px`);
+        el.style.setProperty("--my", `${mouse.y - r.top}px`);
+        if (el === magnet && motion) {
+          const dx = mouse.x - (r.left + r.width / 2), dy = mouse.y - (r.top + r.height / 2);
+          el.style.setProperty("--tx", `${(dx / r.width) * 10}px`);
+          el.style.setProperty("--ty", `${(dy / r.height) * 8}px`);
+        }
+      }
+    }
+    if (busy) raf = requestAnimationFrame(frame);
+  }
+
+  function hover(target) {
+    const t = target instanceof Element ? target : null;
+    const nextLit = t && t.closest(LIT);
+    if (nextLit !== lit) {
+      if (lit) lit.classList.remove("is-lit");
+      lit = nextLit;
+      if (lit) lit.classList.add("is-lit");
+    }
+    const nextMag = t && t.closest(MAGNET);
+    if (nextMag !== magnet) {
+      if (magnet) { magnet.style.removeProperty("--tx"); magnet.style.removeProperty("--ty"); }
+      magnet = nextMag;
+    }
+    if (cur) {
+      cur.classList.toggle("is-press", !!(t && t.closest(PRESS)));
+      cur.classList.toggle("is-native", !!(t && t.closest(NATIVE)));
+    }
+  }
+
   function move(e) {
     if (e.pointerType !== "mouse") return;
-    const now = performance.now();
-    const list = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
-    for (const p of (list.length ? list : [e])) pts.push({ x: p.clientX, y: p.clientY, t: now });
-    if (pts.length > MAX) pts.splice(0, pts.length - MAX);
+    mouse.x = e.clientX; mouse.y = e.clientY; mouse.moved = true;
+    if (!mouse.seen) { mouse.seen = true; head.x = mouse.x; head.y = mouse.y; }
+    if (cur) { cur.style.transform = `translate3d(${mouse.x}px, ${mouse.y}px, 0)`; cur.classList.remove("is-away"); }
+    hover(e.target);
     wake();
   }
   function down(e) {
     if (e.pointerType !== "mouse" || e.button !== 0) return;
-    rings.push({ x: e.clientX, y: e.clientY, t: performance.now() });
-    wake();
+    if (cur) cur.classList.add("is-down");
+    if (motion) { rings.push({ x: e.clientX, y: e.clientY, t: performance.now() }); wake(); }
   }
-  function draw(now) {
-    ctx.clearRect(0, 0, w, h);
-    while (pts.length && now - pts[0].t > LIFE) pts.shift();
-    while (rings.length && now - rings[0].t > RING) rings.shift();
-    ctx.globalCompositeOperation = "lighter";
-    ctx.lineCap = "round";
-    for (let i = 1; i < pts.length; i++) {
-      const a = pts[i - 1], b = pts[i];
-      const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
-      if (len < 0.5) continue;
-      const age = Math.min(1, (now - b.t) / LIFE), life = 1 - age;
-      const nx = -dy / len, ny = dx / len;
-      const split = 1.5 + age * 8;             // the bands drift apart as the light gets older
-      ctx.strokeStyle = `rgba(255, 122, 47, ${0.1 * life})`;   // a soft glow under the ray
-      ctx.lineWidth = 4 + 10 * life;
-      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-      for (const [rgb, side] of BANDS) {
-        const o = side * split;
-        ctx.strokeStyle = `rgba(${rgb}, ${0.75 * life * life})`;
-        ctx.lineWidth = 0.8 + 2.6 * life;
-        ctx.beginPath();
-        ctx.moveTo(a.x + nx * o, a.y + ny * o);
-        ctx.lineTo(b.x + nx * o, b.y + ny * o);
-        ctx.stroke();
-      }
-      ctx.strokeStyle = `rgba(255, 248, 239, ${0.95 * life * life * life})`;   // the white core, the youngest part only
-      ctx.lineWidth = 1.8 * life;
-      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-    }
-    for (const r of rings) {
-      const p = (now - r.t) / RING, ease = 1 - Math.pow(1 - p, 3);
-      BANDS.forEach(([rgb], k) => {
-        ctx.strokeStyle = `rgba(${rgb}, ${0.55 * (1 - p)})`;
-        ctx.lineWidth = 1.5 * (1 - p) + 0.3;
-        ctx.beginPath();
-        ctx.arc(r.x, r.y, 5 + ease * (20 + k * 5), 0, Math.PI * 2);
-        ctx.stroke();
-      });
-    }
-    raf = pts.length || rings.length ? requestAnimationFrame(draw) : 0;
-    if (!raf) ctx.clearRect(0, 0, w, h);
-  }
-  function on() {
-    if (canvas || !fine.matches || still.matches) return;
-    canvas = document.createElement("canvas");
-    canvas.className = "light-trail";
-    canvas.setAttribute("aria-hidden", "true");
-    ctx = canvas.getContext("2d");
-    document.body.appendChild(canvas);
-    size();
-    addEventListener("resize", size, { passive: true });
+  const up = () => cur && cur.classList.remove("is-down");
+  const away = (e) => { if (!e.relatedTarget && cur) cur.classList.add("is-away"); };
+
+  function start() {
+    if (on) return;
+    on = true;
+    document.documentElement.classList.add("lit-on");
     addEventListener("pointermove", move, { passive: true });
     addEventListener("pointerdown", down, { passive: true });
+    addEventListener("pointerup", up, { passive: true });
+    document.addEventListener("pointerout", away, { passive: true });
+    style();
   }
-  function off() {
-    if (!canvas) return;
-    cancelAnimationFrame(raf); raf = 0; pts.length = 0; rings.length = 0;
-    removeEventListener("resize", size); removeEventListener("pointermove", move); removeEventListener("pointerdown", down);
-    canvas.remove(); canvas = ctx = null;
+  // motion on or off: the drawn cursor and the ray come and go with it
+  function style() {
+    motion = fine.matches && !still.matches;
+    if (motion && !canvas) {
+      canvas = document.createElement("canvas");
+      canvas.className = "light-trail"; canvas.setAttribute("aria-hidden", "true");
+      ctx = canvas.getContext("2d");
+      cur = document.createElement("div");
+      cur.className = "cur is-away"; cur.setAttribute("aria-hidden", "true");
+      cur.innerHTML = '<img class="cur-arrow" src="/img/cursor.svg" alt="" width="28" height="28"><span class="cur-disc"><i class="cur-ring"></i><svg viewBox="0 0 24 24" width="14" height="14"><path d="M8 5.6v12.8c0 .8.9 1.3 1.6.8l9.6-6.4c.6-.4.6-1.2 0-1.6L9.6 4.8C8.9 4.3 8 4.8 8 5.6Z" fill="#fff8ef"/></svg></span>';
+      document.body.append(canvas, cur);
+      document.documentElement.classList.add("has-cursor");
+      size();
+      addEventListener("resize", size, { passive: true });
+    } else if (!motion && canvas) {
+      canvas.remove(); cur.remove(); canvas = ctx = cur = null; pts = []; rings = [];
+      document.documentElement.classList.remove("has-cursor");
+      removeEventListener("resize", size);
+      if (magnet) { magnet.style.removeProperty("--tx"); magnet.style.removeProperty("--ty"); }
+    }
   }
-  const decide = () => (fine.matches && !still.matches ? on() : off());
+  function stop() {
+    if (!on) return;
+    on = false;
+    style.call(null); motion = false;
+    if (canvas) { canvas.remove(); cur.remove(); canvas = ctx = cur = null; }
+    document.documentElement.classList.remove("has-cursor", "lit-on");
+    removeEventListener("pointermove", move); removeEventListener("pointerdown", down); removeEventListener("pointerup", up);
+    document.removeEventListener("pointerout", away);
+    hover(null);
+  }
+  const decide = () => (fine.matches ? (start(), style()) : stop());
   fine.addEventListener("change", decide);
   still.addEventListener("change", decide);
-  document.addEventListener("visibilitychange", () => { if (document.hidden) { pts.length = 0; rings.length = 0; } });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { pts = []; rings = []; } });
   decide();
 })();
