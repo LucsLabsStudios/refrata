@@ -57,6 +57,7 @@ python src/refrata/__main__.py --screenshot out.png --page settings --panel abou
 | `python tests/test_installer.py` | Installs, tests the installed copy, opens a file through the registry, uninstalls | |
 | `python tests/test_msix.py` | The same for the MSIX package (see [microsoft-store.md](microsoft-store.md)) | |
 | `python tests/test_ed25519.py` | The Ed25519 implementation against the RFC 8032 vectors | seconds |
+| `python tests/launch.py -k weak` | A weak PC: two CPU cores and no hardware video decoding; cold start in time, 1080p30 at full rate | about 30 s |
 | `python tools/ui_coverage.py` | Every interface control is used by at least one test | seconds |
 
 Any Qt or QML warning fails a test. The robustness suite also fails a scenario that leaves a
@@ -148,6 +149,11 @@ on a locked session or outside 02:00-05:30, and keeps the PC awake. A version th
 GitHub yet, with its notes in `build/notes-<version>.md` and a clean tree, is released through
 `tools/release.py`; otherwise every battery runs and nothing is published. Results are in
 `build/nightly/latest.json` and `build/nightly/<date>.log`.
+
+After the release is on GitHub, `tools/release.py` publishes the website (`tools/site_deploy.py`:
+builds `site/en` and `site/es`, deploys to Vercel and checks that the live pages match the local
+ones). The site therefore never announces a version that cannot be downloaded yet; a failure there
+does not undo the release and is reported. Changes to the site alone: `python tools/site_deploy.py`.
 
 `--keep-versions` publishes without touching the components; `--skip-build --skip-tests` reuses a
 `dist/` you already tested; `--draft` prepares the release without publishing it.

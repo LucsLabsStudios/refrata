@@ -9,6 +9,8 @@ The other batteries drive one app from the inside. This one stays outside: it do
   3. a second file while the first Refrata is still starting, and three launches at once: one Refrata
   4. sitting idle: almost no CPU, memory within the budget
   5. playing 1080p30 and 4K60: CPU within the budget, (almost) no dropped pictures
+  6. a weak PC: two cores and no hardware video decoding (the GPU only draws): a cold start shows
+     its picture in time and 1080p30 decoded on the CPU plays at full rate
 Every run has its own temporary data folder; only the processes started here are ever closed.
 Budgets are generous on purpose (the machine may be busy): they catch regressions, not noise.
 """
@@ -35,7 +37,11 @@ BUDGET = {
     "idle_private_mb": 700,
     "play_cores": {"1080p30.mp4": 0.6, "4k60.mp4": 1.6},
     "dropped_pct": 3.0,
+    # the weak-PC profile (weak_pc): 2 cores, decoding on the CPU
+    "weak_cold_first_picture_s": 9.0,
+    "weak_dropped_pct": 5.0,
 }
+WEAK_CORES = 2
 RESULTS, NUMBERS = [], {}
 k32, u32, psapi = ctypes.windll.kernel32, ctypes.windll.user32, ctypes.windll.psapi
 
@@ -51,6 +57,12 @@ class PMC(ctypes.Structure):
 def handle(pid):
     k32.OpenProcess.restype = wt.HANDLE
     return k32.OpenProcess(0x1000 | 0x0400 | 0x0010, False, pid)
+
+
+def handle_all(pid):
+    """PROCESS_SET_INFORMATION | PROCESS_QUERY_INFORMATION | PROCESS_SUSPEND_RESUME"""
+    k32.OpenProcess.restype = wt.HANDLE
+    return k32.OpenProcess(0x0200 | 0x0400 | 0x0800, False, pid)
 
 
 def cpu_s(h):
@@ -86,11 +98,13 @@ def titles(pid) -> list[str]:
 class Run:
     """One isolated data folder and the processes started in it."""
 
-    def __init__(self, exe):
+    def __init__(self, exe, cores=0, **settings):
+        """cores: run the app on that many CPU cores only (a weak PC); settings: extra preferences."""
         self.exe = exe
+        self.cores = cores
         self.dir = tempfile.mkdtemp(prefix="refrata_launch_")
         with open(os.path.join(self.dir, "settings.json"), "w", encoding="utf8") as f:   # empty library: no scan of the person's folders
-            json.dump({"settings": {"folders": [], "volume": 0}, "history": []}, f)
+            json.dump({"settings": {"folders": [], "volume": 0, **settings}, "history": []}, f)
         self.procs = []
 
     def env(self, **extra):
@@ -100,7 +114,17 @@ class Run:
 
     def start(self, *args, **extra):
         cmd = [self.exe, *args] if self.exe else [sys.executable, str(ROOT / "src" / "refrata" / "__main__.py"), *args]
-        p = subprocess.Popen(cmd, env=self.env(**extra), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if not self.cores:
+            p = subprocess.Popen(cmd, env=self.env(**extra), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        else:
+            # started suspended and held to its cores before it runs a single instruction (its
+            # threads, libVLC's decoders among them, inherit the mask)
+            p = subprocess.Popen(cmd, env=self.env(**extra), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                 creationflags=0x00000004)   # CREATE_SUSPENDED
+            h = handle_all(p.pid)
+            k32.SetProcessAffinityMask(h, (1 << self.cores) - 1)
+            ctypes.windll.ntdll.NtResumeProcess(h)
+            k32.CloseHandle(h)
         self.procs.append(p)
         return p
 
@@ -266,11 +290,65 @@ def playback(exe, clip, seconds=8):
         r.close()
 
 
+def weak_pc(exe, fx):
+    """A modest computer: WEAK_CORES cores and no hardware video decoding (hwdec off), so the
+    CPU decodes. The picture must still come up in time and 1080p30 play at full rate."""
+    tag = f"weak PC ({WEAK_CORES} cores, decoding on the CPU)"
+    # two tries: a first start can meet files the disk has not cached yet or the antivirus scanning
+    # the executable (28 s once, 4-6 s every time after); a slow start fails both
+    budget = BUDGET["weak_cold_first_picture_s"]
+    tries = []
+    for _ in range(2):
+        r = Run(exe, cores=WEAK_CORES, hwdec=False)
+        try:
+            trace = os.path.join(r.dir, "trace.txt")
+            r.start(fx["video"], REFRATA_TRACE=trace)
+            shown = wait(lambda: trace_ms(trace, "first video frame"), 30)
+            tries.append(shown / 1000 if shown else None)
+        finally:
+            r.close()
+        if tries[-1] is not None and tries[-1] <= budget:
+            break
+    best = min((t for t in tries if t is not None), default=None)
+    NUMBERS[f"{tag}: cold start, first picture (s)"] = round(best, 2) if best else None
+    report(best is not None and best <= budget, f"{tag}: a cold start shows its picture in time",
+           f"picture after {', '.join('-' if t is None else f'{t:.2f} s' for t in tries)} (budget {budget} s)")
+    clip, seconds = "1080p30.mp4", 8
+    r = Run(exe, cores=WEAK_CORES, hwdec=False)
+    try:
+        log, shot = os.path.join(r.dir, "shot.log"), os.path.join(r.dir, "shot.png")
+        p = r.start("--screenshot", shot, "--delay", str((seconds + 4) * 1000), "--log", log, str(PERF / clip))
+        h = handle(p.pid)
+        time.sleep(4)
+        c0 = cpu_s(h)
+        time.sleep(seconds)
+        cores = (cpu_s(h) - c0) / seconds
+        try:
+            p.wait(40)
+        except subprocess.TimeoutExpired:
+            pass
+        text = open(log, encoding="utf8", errors="replace").read() if os.path.exists(log) else ""
+        m = re.search(r"\[shot\].*frames=(\d+) dropped=(\d+) size=(\d+x\d+)", text)
+        w = re.search(r"\[warm\] frames=(\d+) dropped=(\d+)", text)
+        frames, total_dropped = (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+        dropped = total_dropped - int(w.group(2)) if w else total_dropped
+        steady = frames - int(w.group(1)) if w else frames
+        pct = 100 * dropped / max(1, steady + dropped)
+        NUMBERS[f"{tag}: {clip} CPU (cores of {WEAK_CORES})"] = round(cores, 2)
+        NUMBERS[f"{tag}: {clip} pictures shown / dropped"] = f"{frames} / {dropped}"
+        report(frames >= 30 * seconds * 0.8, f"{tag}: {clip} plays at full rate",
+               f"{frames} pictures in ~{seconds + 4} s of a 30 fps video, {cores:.2f} of {WEAK_CORES} cores" if m else "no playback report")
+        report(pct <= BUDGET["weak_dropped_pct"], f"{tag}: {clip} drops (almost) no pictures",
+               f"{dropped} dropped, {pct:.1f}% (budget {BUDGET['weak_dropped_pct']}%)")
+    finally:
+        r.close()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--exe", default="")
     ap.add_argument("--report", default="")
-    ap.add_argument("-k", default="", help="only: start, races, idle, play")
+    ap.add_argument("-k", default="", help="only: start, races, idle, play, weak")
     a = ap.parse_args()
     if sys.platform != "win32":
         print("launch battery: Windows only for now")
@@ -292,6 +370,9 @@ def main():
         make_clips()
         for clip in CLIPS:
             playback(exe, clip)
+    if want("weak"):
+        make_clips()
+        weak_pc(exe, fx)
     ok = sum(1 for _, good in RESULTS if good)
     print("\n  measured: " + "; ".join(f"{k} = {v}" for k, v in NUMBERS.items()))
     print(f"\n{ok}/{len(RESULTS)} launch checks passed in {time.time() - t0:.0f}s")

@@ -350,6 +350,17 @@ def main():
         "--title", f"Refrata {v}", "--notes-file", f.name, *(["--draft"] if args.draft else []))
     os.unlink(f.name)
     print(f"\npublicado: https://github.com/{REPO}/releases/tag/{tag}")
+    # the site only now: it must never announce what cannot be downloaded yet. A failure here does
+    # not undo the release (the app is out); it is reported and the site can be published by hand.
+    if not args.draft:
+        import site_deploy
+        try:
+            ok = site_deploy.deploy()
+        except Exception as exc:   # noqa: BLE001
+            print(f"site: falhou ({exc})", flush=True)
+            ok = False
+        if not ok:
+            notify("Refrata: o site não foi atualizado", f"A {v} saiu, mas o site falhou. Rode tools/site_deploy.py.")
 
 
 DESCR = {"VLC": "Motor do VLC (libVLC)", "yt-dlp": "yt-dlp (links do YouTube e de outros sites)",
