@@ -9,8 +9,9 @@ ship updated components only (libVLC, yt-dlp, python-vlc) after passing the full
 
 ## [2.2.1] - 2026-12-03
 ### Added
-- Picture-in-picture: the mouse wheel sets the volume anywhere on the small window (5 % a notch,
-  shown on it), plus a mute button and a volume slider, a speed button (a click steps through
+- Picture-in-picture: the mouse wheel sets the volume anywhere on the small window (5 % a notch;
+  the volume slider moves with it, or a small sign shows it when the window is too small for the
+  slider), a mute button, the same frosted-glass buttons as the full player, a speed button (a click steps through
   0.5× to 2×, the wheel over it fine-tunes), previous and next with a queue, the time, and a time
   line that grows under the mouse and can be dragged. The keys work there too (↑ ↓ M [ ] = N P).
   The controls grow with the window. Asked for by viewers.

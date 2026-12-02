@@ -25,17 +25,25 @@ Window {
     readonly property real aspect: player.videoWidth > 0 && player.videoHeight > 0
                                    ? player.videoWidth / player.videoHeight : 16 / 9
     property bool attached: false
-    readonly property bool awake: hover.hovered || !player.playing || osdTimer.running || seekArea.pressed
+    readonly property bool awake: hover.hovered || !player.playing || osdTimer.running || wheelTimer.running || seekArea.pressed
+    // room for the bottom row (time, speed, volume)? Without it, what the wheel and keys change is
+    // shown in a small sign instead: never both
+    readonly property bool roomy: width >= 380 && height >= 200
+    Timer { id: wheelTimer; interval: 1200 }
     readonly property string volIcon: player.muted || player.volume === 0 ? "mute"
                                      : player.volume < 34 ? "vol1" : player.volume < 67 ? "vol2" : "volume"
     readonly property var rates: [0.5, 0.75, 1, 1.25, 1.5, 2]
     function rateText(r) { return r.toFixed(2).replace(/\.?0+$/, "") }
 
-    // a small sign in the middle-top for what the wheel and the keys change
+    // a small sign above the time line for what the wheel and the keys change (small PiP only)
     property string osdIcon: ""
     property string osdText: ""
     property real osdLevel: -1
-    function osd(icon, text, level) { osdIcon = icon; osdText = text; osdLevel = level; osdTimer.restart() }
+    function osd(icon, text, level) {
+        wheelTimer.restart()
+        if (roomy) return          // the slider / the speed button show it already
+        osdIcon = icon; osdText = text; osdLevel = level; osdTimer.restart()
+    }
     Timer { id: osdTimer; interval: 1100 }
     function volumeBy(d) {
         player.volume = Math.max(0, Math.min(150, player.volume + d))
@@ -143,16 +151,23 @@ Window {
     }
 
     // ---------------------------------------------------------------- controls
-    Rectangle {
+    // The same language as the full player: the picture dims evenly under the mouse, the buttons
+    // are frosted glass over it (the 10 s arrows, the play glyph that turns into pause).
+    Item {
         id: shade
         anchors.fill: parent
         opacity: pip.awake ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-        gradient: Gradient {
-            GradientStop { position: 0; color: Qt.rgba(0, 0, 0, 0.6) }
-            GradientStop { position: 0.32; color: "transparent" }
-            GradientStop { position: 0.55; color: "transparent" }
-            GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.72) }
+        visible: opacity > 0.01
+        Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+
+        Rectangle {
+            anchors.fill: parent
+            gradient: Gradient {
+                GradientStop { position: 0; color: Qt.rgba(0, 0, 0, 0.58) }
+                GradientStop { position: 0.28; color: Qt.rgba(0, 0, 0, 0.3) }
+                GradientStop { position: 0.62; color: Qt.rgba(0, 0, 0, 0.3) }
+                GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.72) }
+            }
         }
 
         Text {
@@ -160,7 +175,7 @@ Window {
             anchors.leftMargin: 14; anchors.rightMargin: 8; anchors.topMargin: 15
             visible: pip.width >= 300
             text: player.title
-            color: Qt.rgba(1, 1, 1, 0.9); font.pixelSize: 12; font.weight: Font.DemiBold
+            color: Qt.rgba(1, 1, 1, 0.92); font.pixelSize: 12; font.weight: Font.DemiBold
             elide: Text.ElideRight
         }
         Row {
@@ -171,30 +186,40 @@ Window {
             IconButton { objectName: "pipClose"; icon: "close"; onMedia: true; size: 36; iconSize: 14; tip: qsTr("Fechar"); onClicked: pip.closeRequested() }
         }
 
-        // a dark capsule behind the middle buttons: they stay readable over a bright picture
-        Rectangle {
-            anchors.centerIn: centerRow
-            width: centerRow.width + 20; height: 64; radius: 32
-            color: Qt.rgba(0, 0, 0, 0.4); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.08)
-        }
+        // the middle: sized from the window, so a small PiP gets small buttons, a large one larger
         Row {
             id: centerRow
+            readonly property real playSize: Math.round(Math.max(46, Math.min(68, pip.width * 0.12)))
+            readonly property real skipSize: Math.round(playSize * 0.74)
             anchors.centerIn: parent
-            anchors.verticalCenterOffset: -8
-            spacing: pip.width >= 420 ? 12 : 8
-            IconButton { objectName: "pipPrev"; icon: "prev"; onMedia: true; size: 38; iconSize: 14; visible: pip.width >= 420 && player.queueCount > 1; tip: qsTr("Anterior (P)"); onClicked: player.previous() }
-            IconButton { objectName: "pipBack10"; icon: "left"; onMedia: true; size: 40; iconSize: 15; visible: pip.width >= 300; tip: qsTr("Voltar 10 s"); onClicked: player.skip(-10000) }
-            IconButton { objectName: "pipPlay"; icon: player.playing ? "pause" : "play"; onMedia: true; size: 52; iconSize: 22; tip: player.playing ? qsTr("Pausar") : qsTr("Reproduzir"); onClicked: player.togglePlay() }
-            IconButton { objectName: "pipFwd10"; icon: "right"; onMedia: true; size: 40; iconSize: 15; visible: pip.width >= 300; tip: qsTr("Avançar 10 s"); onClicked: player.skip(10000) }
-            IconButton { objectName: "pipNext"; icon: "next"; onMedia: true; size: 38; iconSize: 14; visible: pip.width >= 420 && player.queueCount > 1; tip: qsTr("Próximo (N)"); onClicked: player.next() }
+            anchors.verticalCenterOffset: pip.roomy ? -10 : -14
+            spacing: Math.round(playSize * 0.42)
+            IconButton { objectName: "pipPrev"; anchors.verticalCenter: parent.verticalCenter; icon: "prev"; onMedia: true; size: 34; iconSize: 14; visible: pip.width >= 460 && player.queueCount > 1; tip: qsTr("Anterior (P)"); onClicked: player.previous() }
+            SkipButton { objectName: "pipBack10"; anchors.verticalCenter: parent.verticalCenter; size: centerRow.skipSize; backdrop: out; visible: pip.width >= 300; onClicked: player.skip(-10000) }
+            GlassPanel {
+                objectName: "pipPlay"
+                signal clicked()
+                onClicked: player.togglePlay()
+                anchors.verticalCenter: parent.verticalCenter
+                width: centerRow.playSize; height: width
+                backdrop: out
+                tint: playMa.containsMouse ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(0.1, 0.1, 0.12, 0.35)
+                scale: playMa.pressed ? 0.92 : 1
+                Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                PlayGlyph { anchors.centerIn: parent; anchors.horizontalCenterOffset: player.playing ? 0 : 2; size: centerRow.playSize * 0.38; playing: player.playing }
+                MouseArea { id: playMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: parent.clicked() }
+                Tip { text: player.playing ? qsTr("Pausar") : qsTr("Reproduzir"); shown: playMa.containsMouse }
+            }
+            SkipButton { objectName: "pipFwd10"; anchors.verticalCenter: parent.verticalCenter; forward: true; size: centerRow.skipSize; backdrop: out; visible: pip.width >= 300; onClicked: player.skip(10000) }
+            IconButton { objectName: "pipNext"; anchors.verticalCenter: parent.verticalCenter; icon: "next"; onMedia: true; size: 34; iconSize: 14; visible: pip.width >= 460 && player.queueCount > 1; tip: qsTr("Próximo (N)"); onClicked: player.next() }
         }
 
         // the bottom: the time line (thicker under the mouse, drag to seek), then time, speed, volume
         Item {
             id: bottom
             anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
-            anchors.leftMargin: 12; anchors.rightMargin: 12; anchors.bottomMargin: 6
-            height: pip.height >= 200 ? 52 : 18
+            anchors.leftMargin: 14; anchors.rightMargin: 14; anchors.bottomMargin: pip.roomy ? 8 : 6
+            height: pip.roomy ? 50 : 16
 
             Item {
                 id: line
@@ -205,18 +230,17 @@ Window {
                                                 : Math.max(0, Math.min(1, player.time / Math.max(1, player.length)))
                 readonly property bool hot: seekArea.containsMouse || seekArea.pressed
                 Rectangle {
-                    id: rail
                     anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                    height: line.hot ? 6 : 3; radius: height / 2
-                    color: Qt.rgba(1, 1, 1, 0.25)
-                    Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-                    Rectangle { height: parent.height; radius: parent.radius; color: theme.accent; width: parent.width * line.shownFrac }
+                    height: line.hot ? 6 : 4; radius: height / 2
+                    color: Qt.rgba(1, 1, 1, 0.22)
+                    Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                    Rectangle { height: parent.height; radius: parent.radius; color: theme.accent; width: Math.max(parent.height, parent.width * line.shownFrac) }
                 }
                 Rectangle {
                     width: 12; height: 12; radius: 6; color: "white"
                     x: line.width * line.shownFrac - 6; anchors.verticalCenter: parent.verticalCenter
                     scale: line.hot ? 1 : 0
-                    Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
+                    Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
                 }
                 MouseArea {
                     id: seekArea
@@ -233,22 +257,22 @@ Window {
 
             Item {
                 anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
-                height: 32
-                visible: pip.height >= 200
+                height: 30
+                visible: pip.roomy
                 Text {
                     objectName: "pipTime"
                     anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
                     visible: player.length > 0
-                    text: U.time(seekArea.pressed ? player.length * seekArea.frac : player.time) + "  /  " + U.time(player.length)
-                    color: Qt.rgba(1, 1, 1, 0.85); font.pixelSize: 12; font.features: { "tnum": 1 }
+                    text: U.time(seekArea.pressed ? player.length * seekArea.frac : player.time) + " / " + U.time(player.length)
+                    color: Qt.rgba(1, 1, 1, 0.88); font.pixelSize: 12; font.weight: Font.Medium; font.features: { "tnum": 1 }
                 }
                 Row {
                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                    spacing: 4
+                    spacing: 6
                     PillButton {
                         objectName: "pipSpeed"
                         anchors.verticalCenter: parent.verticalCenter
-                        variant: "glass"; onMedia: true; h: 28; fontSize: 12
+                        variant: "glass"; onMedia: true; h: 26; fontSize: 12
                         text: pip.rateText(player.rate) + "×"
                         checked: Math.abs(player.rate - 1) > 0.001
                         onClicked: pip.nextRate()
@@ -263,20 +287,25 @@ Window {
                         HoverHandler { id: speedHover }
                         Tip { text: qsTr("Velocidade %1×").arg(pip.rateText(player.rate)); shown: speedHover.hovered }
                     }
-                    IconButton {
-                        objectName: "pipMute"
+                    // the volume: the icon mutes, the slider shows and sets the level (the wheel moves it)
+                    Row {
                         anchors.verticalCenter: parent.verticalCenter
-                        icon: pip.volIcon; onMedia: true; size: 32; iconSize: 14
-                        tip: player.muted ? qsTr("Sem som") : qsTr("Silenciar")
-                        onClicked: { player.toggleMute(); pip.osd(pip.volIcon, player.muted ? qsTr("Sem som") : qsTr("Volume %1%").arg(player.volume), player.muted ? 0 : player.volume / 150) }
-                    }
-                    MiniSlider {
-                        objectName: "pipVolume"
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 78; visible: pip.width >= 380
-                        from: 0; to: 150; mark: 100; onMedia: true
-                        value: player.muted ? 0 : player.volume
-                        onMoved: (v) => player.volume = Math.round(v)
+                        spacing: 0
+                        IconButton {
+                            objectName: "pipMute"
+                            anchors.verticalCenter: parent.verticalCenter
+                            icon: pip.volIcon; onMedia: true; size: 30; iconSize: 14
+                            tip: player.muted ? qsTr("Sem som") : qsTr("Silenciar")
+                            onClicked: { player.toggleMute(); pip.osd(pip.volIcon, player.muted ? qsTr("Sem som") : qsTr("Volume %1%").arg(player.volume), player.muted ? 0 : player.volume / 150) }
+                        }
+                        MiniSlider {
+                            objectName: "pipVolume"
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 72
+                            from: 0; to: 150; mark: 100; onMedia: true
+                            value: player.muted ? 0 : player.volume
+                            onMoved: (v) => player.volume = Math.round(v)
+                        }
                     }
                 }
             }
@@ -287,8 +316,9 @@ Window {
     Rectangle {
         objectName: "pipOsd"
         anchors.horizontalCenter: parent.horizontalCenter
-        y: osdTimer.running ? 14 : 4
-        opacity: osdTimer.running ? 1 : 0
+        // above the time line, clear of the title and the buttons at the top
+        y: pip.height - height - (osdTimer.running ? 30 : 20)
+        opacity: osdTimer.running && !pip.roomy ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
         Behavior on y { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
         width: osdRow.width + 28; height: 34; radius: 17
