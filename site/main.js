@@ -374,7 +374,7 @@ document.querySelectorAll(".lang-switch a").forEach((a) =>
   const NATIVE = "input:not(.f-range), textarea, select";
   const LIT = ".specs article, .sheet li, .faq details, .dl-help, .steps li, .engine-note, .split-shot, h2";
   const MAGNET = ".btn-main, .pill.light, .pill.big";
-  const MAX_LEN = 420, KEEP = 700, SAMPLES = 44, RING = 700;
+  const MAX_LEN = 420, TAIL_MS = 175, SAMPLES = 44, RING = 700;
   const BANDS = [["255, 214, 160", -1], ["255, 122, 47", 0], ["224, 57, 140", 1]];
 
   let on = false, motion = false, raf = 0, last = 0;
@@ -382,7 +382,7 @@ document.querySelectorAll(".lang-switch a").forEach((a) =>
   const mouse = { x: -100, y: -100, seen: false };
   const head = { x: 0, y: 0, vx: 0, vy: 0 };
   const light = { x: 0, y: 0 };
-  let path = [], shown = 0, energy = 0, tilt = 0, rings = [], lit = null, hovered = null, travelled = 0, onDivider = false;
+  let path = [], tailS = 0, energy = 0, tilt = 0, rings = [], lit = null, hovered = null, travelled = 0, onDivider = false;
   const magnets = new Map();   // element -> spring {x, y, vx, vy}
 
   const wake = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
@@ -407,20 +407,18 @@ document.querySelectorAll(".lang-switch a").forEach((a) =>
     return Math.abs(tx - s.x) + Math.abs(ty - s.y) + Math.abs(s.vx) * 0.01 + Math.abs(s.vy) * 0.01;
   }
 
-  // SAMPLES points along the path from the cursor back over `len` px (P[0] is the cursor)
-  function along(len) {
-    const out = [{ x: path[path.length - 1].x, y: path[path.length - 1].y }];
-    const stepLen = len / (SAMPLES - 1);
-    let want = stepLen, walked = 0;
-    for (let i = path.length - 1; i > 0 && out.length < SAMPLES; i--) {
-      const a = path[i], b = path[i - 1];
-      const d = Math.hypot(b.x - a.x, b.y - a.y);
-      while (d > 0 && walked + d >= want && out.length < SAMPLES) {
-        const t = (want - walked) / d;
-        out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
-        want += stepLen;
-      }
-      walked += d;
+  // points along the path from the cursor (P[0]) back to the tail at arc length `from`,
+  // evenly spaced; a short ray gets fewer points
+  function along(from, len) {
+    const n = Math.max(2, Math.min(SAMPLES, Math.ceil(len / 6) + 1));
+    const out = [];
+    let i = path.length - 1;
+    for (let k = 0; k < n; k++) {
+      const s = path[path.length - 1].s - (len * k) / (n - 1);
+      while (i > 0 && path[i - 1].s > s) i--;
+      const a = path[Math.max(0, i - 1)], b = path[i];
+      const t = b.s === a.s ? 0 : Math.max(0, Math.min(1, (s - a.s) / (b.s - a.s)));
+      out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
     }
     return out;
   }
@@ -455,19 +453,27 @@ document.querySelectorAll(".lang-switch a").forEach((a) =>
     let busy = false;
 
     if (motion && mouse.seen) {
-      // the ray follows the exact path the mouse took (every point the mouse reported between two
-      // frames, not one per frame), so a fast curve stays a curve. Its visible length grows with
-      // speed and, when the mouse stops, eases back into the cursor from the tail.
+      // The ray is the stretch of the mouse's own path between a tail and the cursor. The path
+      // only grows by new movement (every point the mouse reported, not one per frame, so a fast
+      // curve stays a curve), and the tail only ever moves forwards along it, easing after the
+      // cursor: slow movement gives a short ray that grows with what you draw, a fast flick
+      // stretches it (to MAX_LEN at most), and when the mouse stops the tail catches up softly.
+      // Nothing old is ever shown again.
       const fdt = Math.max(dt, 1) / 1000;
       const speed = travelled / fdt; travelled = 0;
       head.vx += (((mouse.x - head.x) / fdt) - head.vx) * ease(dt, 40);
       head.x = mouse.x; head.y = mouse.y;
-      // smoothed speed: a frame that happens to get no mouse event does not shrink the ray
       const target = Math.min(1, speed / 1600);
       energy += (target - energy) * ease(dt, target > energy ? 60 : 150);
-      const want = energy > 0.025 && !onDivider ? MAX_LEN * Math.min(1, 0.25 + energy * 1.1) : 0;
-      shown += (want - shown) * ease(dt, want > shown ? 90 : 170);
-      const len = shown;
+      const headS = path.length ? path[path.length - 1].s : 0;
+      tailS += (headS - tailS) * ease(dt, onDivider ? 30 : TAIL_MS);
+      tailS = Math.max(tailS, headS - MAX_LEN);
+      if (headS - tailS < 0.5) tailS = headS;
+      // forget the path behind the tail
+      let cut = 0;
+      while (cut < path.length - 2 && path[cut + 1].s < tailS) cut++;
+      if (cut) path = path.slice(cut);
+      const len = headS - tailS;
       // the arrow leans a little into the movement and straightens up again
       tilt += (Math.max(-14, Math.min(14, head.vx / 90)) - tilt) * ease(dt, 60);
       if (cur) cur.style.setProperty("--tilt", `${tilt.toFixed(2)}deg`);
@@ -476,7 +482,7 @@ document.querySelectorAll(".lang-switch a").forEach((a) =>
       ctx.clearRect(0, 0, w, h);
       if (len > 1.5 && path.length > 1) {
         ctx.globalCompositeOperation = "lighter";
-        const P = along(len);
+        const P = along(tailS, len);
         const open = 2 + 12 * energy, glow = 0.6 + 0.4 * energy;          // faster: wider spectrum, brighter ray
         ribbon(P, (u) => 3 + 13 * (1 - u), () => 0, "255, 176, 96", 0.14 * glow);
         for (const [rgb, side] of BANDS)
@@ -550,21 +556,16 @@ document.querySelectorAll(".lang-switch a").forEach((a) =>
     if (!mouse.seen) {
       mouse.seen = true;
       head.x = light.x = e.clientX; head.y = light.y = e.clientY;
-      path = [{ x: e.clientX, y: e.clientY }];
+      path = [{ x: e.clientX, y: e.clientY, s: 0 }];
+      tailS = 0;
     }
     // every point the mouse reported since the last event (a fast flick sends many per frame)
     const list = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
     for (const c of (list.length ? list : [e])) {
       const lastP = path[path.length - 1], d = Math.hypot(c.clientX - lastP.x, c.clientY - lastP.y);
-      if (d < 1.5) continue;
-      path.push({ x: c.clientX, y: c.clientY });
+      if (d < 1) continue;
+      path.push({ x: c.clientX, y: c.clientY, s: lastP.s + d });
       travelled += d;
-    }
-    // keep only the last KEEP px of the path
-    let keep = 0;
-    for (let i = path.length - 1; i > 0; i--) {
-      keep += Math.abs(path[i].x - path[i - 1].x) + Math.abs(path[i].y - path[i - 1].y);
-      if (keep > KEEP) { path = path.slice(i - 1); break; }
     }
     mouse.x = e.clientX; mouse.y = e.clientY;
     if (cur) { cur.style.transform = `translate3d(${mouse.x}px, ${mouse.y}px, 0)`; cur.classList.remove("is-away"); }
