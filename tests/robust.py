@@ -4309,6 +4309,83 @@ def _find_in(window, name):
 
 
 @scenario(timeout=120)
+def feature_pip_controls_wheel_volume_speed_seek_and_tracks():
+    """The PiP's own controls, clicked and scrolled for real (a viewer asked for the volume on the
+    mouse wheel): the wheel sets the volume anywhere on it and shows it, mute, the volume slider,
+    the speed button (a click steps through the usual speeds, the wheel over it fine-tunes),
+    seeking on its time line, the time, and previous / next with a queue."""
+    from PySide6.QtCore import QMetaObject, QPoint, QPointF, Qt
+    from PySide6.QtGui import QGuiApplication, QWheelEvent
+    from PySide6.QtTest import QTest
+    e, w = eng(), win()
+    e.openFiles([str(H.fx["video"]), str(H.fx["video2"])])
+    w.setProperty("playerOpen", True)
+    playing_media(video=True)
+    pip = pip_window()
+    H.parts.find("pvPip").clicked.emit()
+    wait(lambda: pip.isVisible(), 3, "PiP open")
+    pump(0.8)
+    pip.setWidth(480); pip.setHeight(270); pump(0.5)
+    mid = QPoint(pip.width() // 2, pip.height() // 2 - 50)
+
+    def wake():
+        QTest.mouseMove(pip, mid); pump(0.3)
+
+    def wheel(pos, steps):
+        for _ in range(abs(steps)):
+            ev = QWheelEvent(QPointF(pos), QPointF(pip.mapToGlobal(pos)), QPoint(0, 0), QPoint(0, 120 if steps > 0 else -120),
+                             Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier, Qt.ScrollPhase.NoScrollPhase, False)
+            QGuiApplication.sendEvent(pip, ev)
+            pump(0.06)
+
+    wake()
+    if e.muted:
+        e.toggleMute()
+    e.volume = 50
+    pump(0.2)
+    wheel(mid, 3)
+    check(e.volume == 65, "the wheel up on the PiP raises the volume 5 % a notch", str(e.volume))
+    pump(0.25)
+    check(_find_in(pip, "pipOsd").opacity() > 0.5, "and the PiP shows the new volume")
+    wheel(mid, -2)
+    check(e.volume == 55, "the wheel down lowers it", str(e.volume))
+    wake()
+    _click_on(_find_in(pip, "pipMute"), "PiP mute", pip)
+    check(e.muted, "the PiP's mute button mutes")
+    _click_on(_find_in(pip, "pipMute"), "PiP mute", pip)
+    check(not e.muted, "and unmutes")
+    wake()
+    _click_on(_find_in(pip, "pipVolume"), "PiP volume slider", pip)
+    check(60 <= e.volume <= 90, "the PiP's volume slider sets the volume where it is clicked", str(e.volume))
+    e.rate = 1
+    pump(0.2)
+    wake()
+    sp = _find_in(pip, "pipSpeed")
+    _click_on(sp, "PiP speed", pip)
+    check(abs(e.rate - 1.25) < 0.01, "a click on the speed steps to the next usual speed", str(e.rate))
+    wheel(_item_center(sp), -1)
+    check(abs(e.rate - 1.0) < 0.01, "the wheel over the speed fine-tunes it (and not the volume)", f"{e.rate} {e.volume}")
+    tm = _find_in(pip, "pipTime")
+    check(" / " in tm.property("text"), "the PiP shows the time and the length", tm.property("text"))
+    wake()
+    seek = _find_in(pip, "pipSeek")
+    at = seek.mapToScene(QPointF(seek.width() * 0.75, seek.height() / 2)).toPoint()
+    QTest.mouseMove(pip, at); pump(0.1)
+    QTest.mouseClick(pip, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, at)
+    wait(lambda: e.length > 0 and abs(e.time - e.length * 0.75) < e.length * 0.1, 3, "a click on the PiP's time line seeks there")
+    wake()
+    i = e.currentIndex
+    _click_on(_find_in(pip, "pipNext"), "PiP next", pip)
+    wait(lambda: e.currentIndex == i + 1, 4, "the PiP's next button plays the next item")
+    playing_media(video=True)
+    wake()
+    _click_on(_find_in(pip, "pipPrev"), "PiP previous", pip)
+    wait(lambda: e.currentIndex == i, 4, "and previous goes back to the first")
+    QMetaObject.invokeMethod(H.parts.qml.rootObjects()[0], "leavePip", Qt_arg_bool(True))
+    wait(lambda: not pip.isVisible(), 3, "back from the PiP")
+
+
+@scenario(timeout=120)
 def feature_every_button_does_what_it_says():
     """Clicked with the mouse, each control changes what it promises: the player's A-B, info and
     picture controls (rotate, mirror, zoom, aspect), the PiP's skip buttons, the music mode's

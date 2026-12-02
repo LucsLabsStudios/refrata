@@ -1,10 +1,13 @@
 import QtQuick
 import QtQuick.Window
 import QtMultimedia
+import "Utils.js" as U
 
 // Picture-in-picture: a small always-on-top window showing what the main player is playing
 // (same player, a second video sink, so nothing restarts). Drag to move, drag an edge to
-// resize, double-click or ⤡ to go back to the app.
+// resize, double-click or ⤡ to go back to the app. The mouse wheel sets the volume anywhere on
+// it (over the speed button: the speed); the controls grow with the window: play and the time
+// line always, then ±10 s, the volume slider, previous and next.
 Window {
     id: pip
     objectName: "pipWindow"
@@ -22,7 +25,31 @@ Window {
     readonly property real aspect: player.videoWidth > 0 && player.videoHeight > 0
                                    ? player.videoWidth / player.videoHeight : 16 / 9
     property bool attached: false
-    readonly property bool awake: hover.hovered || !player.playing
+    readonly property bool awake: hover.hovered || !player.playing || osdTimer.running || seekArea.pressed
+    readonly property string volIcon: player.muted || player.volume === 0 ? "mute"
+                                     : player.volume < 34 ? "vol1" : player.volume < 67 ? "vol2" : "volume"
+    readonly property var rates: [0.5, 0.75, 1, 1.25, 1.5, 2]
+    function rateText(r) { return r.toFixed(2).replace(/\.?0+$/, "") }
+
+    // a small sign in the middle-top for what the wheel and the keys change
+    property string osdIcon: ""
+    property string osdText: ""
+    property real osdLevel: -1
+    function osd(icon, text, level) { osdIcon = icon; osdText = text; osdLevel = level; osdTimer.restart() }
+    Timer { id: osdTimer; interval: 1100 }
+    function volumeBy(d) {
+        player.volume = Math.max(0, Math.min(150, player.volume + d))
+        osd(pip.volIcon, qsTr("Volume %1%").arg(player.volume), player.volume / 150)
+    }
+    function rateBy(d) {
+        player.rate = Math.max(0.25, Math.min(4, Math.round((player.rate + d) * 100) / 100))
+        osd("speed", qsTr("Velocidade %1×").arg(rateText(player.rate)), -1)
+    }
+    function nextRate() {
+        var i = rates.findIndex(function (r) { return r > player.rate + 0.001 })
+        player.rate = i < 0 ? rates[0] : rates[i]
+        osd("speed", qsTr("Velocidade %1×").arg(rateText(player.rate)), -1)
+    }
 
     function place() {
         var w = Math.round(Math.max(320, Math.min(480, Screen.desktopAvailableWidth * 0.26)))
@@ -104,49 +131,193 @@ Window {
         onDoubleClicked: pip.backRequested()
     }
 
+    // the wheel, anywhere on the window: the volume (5 % a notch; a touchpad's small steps add up)
+    WheelHandler {
+        id: wheel
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        property real acc: 0
+        onWheel: (ev) => {
+            acc += ev.angleDelta.y
+            while (Math.abs(acc) >= 120) { pip.volumeBy(acc > 0 ? 5 : -5); acc -= acc > 0 ? 120 : -120 }
+        }
+    }
+
     // ---------------------------------------------------------------- controls
     Rectangle {
+        id: shade
         anchors.fill: parent
         opacity: pip.awake ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
         gradient: Gradient {
-            GradientStop { position: 0; color: Qt.rgba(0, 0, 0, 0.55) }
-            GradientStop { position: 0.35; color: "transparent" }
-            GradientStop { position: 0.65; color: "transparent" }
-            GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.6) }
+            GradientStop { position: 0; color: Qt.rgba(0, 0, 0, 0.6) }
+            GradientStop { position: 0.32; color: "transparent" }
+            GradientStop { position: 0.55; color: "transparent" }
+            GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.72) }
         }
 
+        Text {
+            anchors.left: parent.left; anchors.right: topRow.left; anchors.top: parent.top
+            anchors.leftMargin: 14; anchors.rightMargin: 8; anchors.topMargin: 15
+            visible: pip.width >= 300
+            text: player.title
+            color: Qt.rgba(1, 1, 1, 0.9); font.pixelSize: 12; font.weight: Font.DemiBold
+            elide: Text.ElideRight
+        }
         Row {
+            id: topRow
             anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 6
             spacing: 2
             IconButton { objectName: "pipBack"; icon: "pipexit"; onMedia: true; size: 36; iconSize: 14; tip: qsTr("Voltar ao app"); onClicked: pip.backRequested() }
             IconButton { objectName: "pipClose"; icon: "close"; onMedia: true; size: 36; iconSize: 14; tip: qsTr("Fechar"); onClicked: pip.closeRequested() }
         }
 
+        // a dark capsule behind the middle buttons: they stay readable over a bright picture
+        Rectangle {
+            anchors.centerIn: centerRow
+            width: centerRow.width + 20; height: 64; radius: 32
+            color: Qt.rgba(0, 0, 0, 0.4); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.08)
+        }
         Row {
+            id: centerRow
             anchors.centerIn: parent
-            spacing: 14
+            anchors.verticalCenterOffset: -8
+            spacing: pip.width >= 420 ? 12 : 8
+            IconButton { objectName: "pipPrev"; icon: "prev"; onMedia: true; size: 38; iconSize: 14; visible: pip.width >= 420 && player.queueCount > 1; tip: qsTr("Anterior (P)"); onClicked: player.previous() }
             IconButton { objectName: "pipBack10"; icon: "left"; onMedia: true; size: 40; iconSize: 15; visible: pip.width >= 300; tip: qsTr("Voltar 10 s"); onClicked: player.skip(-10000) }
             IconButton { objectName: "pipPlay"; icon: player.playing ? "pause" : "play"; onMedia: true; size: 52; iconSize: 22; tip: player.playing ? qsTr("Pausar") : qsTr("Reproduzir"); onClicked: player.togglePlay() }
             IconButton { objectName: "pipFwd10"; icon: "right"; onMedia: true; size: 40; iconSize: 15; visible: pip.width >= 300; tip: qsTr("Avançar 10 s"); onClicked: player.skip(10000) }
+            IconButton { objectName: "pipNext"; icon: "next"; onMedia: true; size: 38; iconSize: 14; visible: pip.width >= 420 && player.queueCount > 1; tip: qsTr("Próximo (N)"); onClicked: player.next() }
         }
 
-        // thin progress line; click to seek
+        // the bottom: the time line (thicker under the mouse, drag to seek), then time, speed, volume
         Item {
+            id: bottom
             anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
-            height: 14
-            visible: player.length > 0
-            Rectangle { anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom; height: 3; color: Qt.rgba(1, 1, 1, 0.25) }
-            Rectangle {
-                anchors.left: parent.left; anchors.bottom: parent.bottom; height: 3; color: theme.accent
-                width: parent.width * Math.max(0, Math.min(1, player.time / Math.max(1, player.length)))
+            anchors.leftMargin: 12; anchors.rightMargin: 12; anchors.bottomMargin: 6
+            height: pip.height >= 200 ? 52 : 18
+
+            Item {
+                id: line
+                anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+                height: 16
+                visible: player.length > 0
+                readonly property real shownFrac: seekArea.pressed ? seekArea.frac
+                                                : Math.max(0, Math.min(1, player.time / Math.max(1, player.length)))
+                readonly property bool hot: seekArea.containsMouse || seekArea.pressed
+                Rectangle {
+                    id: rail
+                    anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                    height: line.hot ? 6 : 3; radius: height / 2
+                    color: Qt.rgba(1, 1, 1, 0.25)
+                    Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                    Rectangle { height: parent.height; radius: parent.radius; color: theme.accent; width: parent.width * line.shownFrac }
+                }
+                Rectangle {
+                    width: 12; height: 12; radius: 6; color: "white"
+                    x: line.width * line.shownFrac - 6; anchors.verticalCenter: parent.verticalCenter
+                    scale: line.hot ? 1 : 0
+                    Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
+                }
+                MouseArea {
+                    id: seekArea
+                    objectName: "pipSeek"
+                    anchors.fill: parent; anchors.topMargin: -4; anchors.bottomMargin: -4
+                    hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    property real frac: 0
+                    function at(m) { frac = Math.max(0, Math.min(1, m.x / width)) }
+                    onPressed: (m) => at(m)
+                    onPositionChanged: (m) => { if (pressed) at(m) }
+                    onReleased: player.seek(Math.round(player.length * frac))
+                }
             }
-            MouseArea { anchors.fill: parent; onClicked: (m) => player.seek(Math.round(player.length * m.x / width)) }
+
+            Item {
+                anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
+                height: 32
+                visible: pip.height >= 200
+                Text {
+                    objectName: "pipTime"
+                    anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
+                    visible: player.length > 0
+                    text: U.time(seekArea.pressed ? player.length * seekArea.frac : player.time) + "  /  " + U.time(player.length)
+                    color: Qt.rgba(1, 1, 1, 0.85); font.pixelSize: 12; font.features: { "tnum": 1 }
+                }
+                Row {
+                    anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                    spacing: 4
+                    PillButton {
+                        objectName: "pipSpeed"
+                        anchors.verticalCenter: parent.verticalCenter
+                        variant: "glass"; onMedia: true; h: 28; fontSize: 12
+                        text: pip.rateText(player.rate) + "×"
+                        checked: Math.abs(player.rate - 1) > 0.001
+                        onClicked: pip.nextRate()
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                            property real acc: 0
+                            onWheel: (ev) => {
+                                acc += ev.angleDelta.y
+                                while (Math.abs(acc) >= 120) { pip.rateBy(acc > 0 ? 0.25 : -0.25); acc -= acc > 0 ? 120 : -120 }
+                            }
+                        }
+                        HoverHandler { id: speedHover }
+                        Tip { text: qsTr("Velocidade %1×").arg(pip.rateText(player.rate)); shown: speedHover.hovered }
+                    }
+                    IconButton {
+                        objectName: "pipMute"
+                        anchors.verticalCenter: parent.verticalCenter
+                        icon: pip.volIcon; onMedia: true; size: 32; iconSize: 14
+                        tip: player.muted ? qsTr("Sem som") : qsTr("Silenciar")
+                        onClicked: { player.toggleMute(); pip.osd(pip.volIcon, player.muted ? qsTr("Sem som") : qsTr("Volume %1%").arg(player.volume), player.muted ? 0 : player.volume / 150) }
+                    }
+                    MiniSlider {
+                        objectName: "pipVolume"
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 78; visible: pip.width >= 380
+                        from: 0; to: 150; mark: 100; onMedia: true
+                        value: player.muted ? 0 : player.volume
+                        onMoved: (v) => player.volume = Math.round(v)
+                    }
+                }
+            }
+        }
+    }
+
+    // what the wheel or a key just changed
+    Rectangle {
+        objectName: "pipOsd"
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: osdTimer.running ? 14 : 4
+        opacity: osdTimer.running ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        Behavior on y { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+        width: osdRow.width + 28; height: 34; radius: 17
+        color: Qt.rgba(0, 0, 0, 0.62); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12)
+        Row {
+            id: osdRow
+            anchors.centerIn: parent
+            spacing: 8
+            Icon { anchors.verticalCenter: parent.verticalCenter; name: pip.osdIcon; size: 14; color: "white" }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: pip.osdText; color: "white"; font.pixelSize: 12; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: pip.osdLevel >= 0
+                width: 54; height: 4; radius: 2; color: Qt.rgba(1, 1, 1, 0.25)
+                Rectangle { height: parent.height; radius: 2; color: theme.accent; width: parent.width * Math.max(0, Math.min(1, pip.osdLevel)) }
+            }
         }
     }
 
     Shortcut { sequence: keys.map.playPause; onActivated: player.togglePlay() }
     Shortcut { sequence: keys.map.back10; onActivated: player.skip(-10000) }
     Shortcut { sequence: keys.map.fwd10; onActivated: player.skip(10000) }
+    Shortcut { sequence: keys.map.volUp; onActivated: pip.volumeBy(5) }
+    Shortcut { sequence: keys.map.volDown; onActivated: pip.volumeBy(-5) }
+    Shortcut { sequence: keys.map.mute; onActivated: { player.toggleMute(); pip.osd(pip.volIcon, player.muted ? qsTr("Sem som") : qsTr("Volume %1%").arg(player.volume), player.muted ? 0 : player.volume / 150) } }
+    Shortcut { sequence: keys.map.faster; onActivated: pip.rateBy(0.25) }
+    Shortcut { sequence: keys.map.slower; onActivated: pip.rateBy(-0.25) }
+    Shortcut { sequence: keys.map.normalSpeed; onActivated: { player.rate = 1; pip.osd("speed", qsTr("Velocidade normal"), -1) } }
+    Shortcut { sequence: keys.map.next; onActivated: player.next() }
+    Shortcut { sequence: keys.map.prev; onActivated: player.previous() }
     Shortcut { sequence: "Esc"; onActivated: pip.backRequested() }
 }

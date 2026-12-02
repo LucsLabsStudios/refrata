@@ -54,6 +54,8 @@ a experiência que se espera de um player hoje.
 - **O lugar sobrevive a um travamento.** A posição também é salva a cada 30 segundos durante a
   reprodução, e não só ao trocar de vídeo ou parar.
 - **Corrigido:** o clique com o botão direito nos cartões de vídeos e músicas voltou a abrir o menu.
+- **2.2.1, picture-in-picture:** a roda do mouse controla o volume na janelinha, que agora também
+  tem sem som e controle de volume, velocidade, faixa anterior e próxima, o tempo e uma barra de tempo arrastável.
 
 ## Novidades da 2.1
 

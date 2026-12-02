@@ -54,6 +54,8 @@ wraps it in the experience people expect from a player today.
 - **Your place survives a crash.** The position is also saved every 30 seconds while playing, not
   only when you switch or stop.
 - **Fixed:** the right click on video and song cards opens their menu again.
+- **2.2.1, picture-in-picture:** the mouse wheel sets the volume on the small window, which now
+  also has mute and a volume slider, speed, previous and next, the time and a draggable time line.
 
 ## New in 2.1
 
