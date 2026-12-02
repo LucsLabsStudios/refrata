@@ -492,7 +492,8 @@ Item {
         // ---- center transport
         Row {
             anchors.centerIn: parent
-            anchors.verticalCenterOffset: player.isAudio ? 9999 : 0
+            // rises when the bottom block grows into the middle (a low window, its buttons on two lines)
+            anchors.verticalCenterOffset: player.isAudio ? 9999 : Math.min(0, bottom.y - 24 - (parent.height / 2 + height / 2))
             visible: !player.isAudio && !player.resolving   // a link opening has its own message there
             spacing: 36
             SkipButton { objectName: "pvSkipBack"; anchors.verticalCenter: parent.verticalCenter; size: 64; backdrop: backdrop; onClicked: { player.skip(-10000); pv.poke() } }
@@ -519,7 +520,39 @@ Item {
             anchors.bottomMargin: 36
             spacing: 18
             Behavior on anchors.rightMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            readonly property bool compact: width < 1180
+            // The buttons' labels show only while both rows fit side by side with them, measured in the
+            // language on screen (a fixed width let them run into each other between 1180 and ~1300 px,
+            // and sooner in longer languages). Decided with some slack, not by a binding: the rows'
+            // width depends on the decision itself.
+            property bool compact: false
+            // narrower still (the queue panel open on a small window): the right-hand buttons move up
+            // to a line of their own instead of running into the left-hand ones
+            property bool stacked: false
+            readonly property real labelExtra: {
+                var w = 0
+                function add(m, on) { if (on) w += m.advanceWidth + 20 }   // text + spacing + wider padding
+                add(mTracks, true); add(mEq, true); add(mAdjust, !player.isAudio)
+                add(mChapters, player.chapters.length > 0)
+                add(mTools, !player.isAudio && player.currentPath !== "" && !/^\w+:\/\//.test(player.currentPath))
+                add(mSleep, player.sleepMinutes <= 0); add(mQueue, true)
+                return w
+            }
+            function relayout() {
+                var rows = leftRow.width + rightRow.width + 32
+                if (!compact && rows > width) compact = true
+                else if (compact && !stacked && rows > width) stacked = true
+                else if (stacked && rows + 12 <= width) stacked = false
+                else if (compact && !stacked && rows + labelExtra + 12 <= width) compact = false
+            }
+            onWidthChanged: Qt.callLater(relayout)
+            onLabelExtraChanged: Qt.callLater(relayout)
+            TextMetrics { id: mTracks; font.pixelSize: 14; font.weight: Font.DemiBold; text: qsTr("Faixas") }
+            TextMetrics { id: mEq; font.pixelSize: 14; font.weight: Font.DemiBold; text: qsTr("Equalizador") }
+            TextMetrics { id: mAdjust; font.pixelSize: 14; font.weight: Font.DemiBold; text: qsTr("Imagem") }
+            TextMetrics { id: mChapters; font.pixelSize: 14; font.weight: Font.DemiBold; text: qsTr("Capítulos") }
+            TextMetrics { id: mTools; font.pixelSize: 14; font.weight: Font.DemiBold; text: qsTr("Ferramentas") }
+            TextMetrics { id: mSleep; font.pixelSize: 14; font.weight: Font.DemiBold; text: qsTr("Timer") }
+            TextMetrics { id: mQueue; font.pixelSize: 14; font.weight: Font.DemiBold; text: qsTr("A seguir") }
 
             // title block fades out while a popover panel covers it
             Text {
@@ -641,12 +674,14 @@ Item {
                 }
             }
 
-            // buttons row
+            // buttons row (two lines when stacked)
             Item {
-                width: parent.width; height: 48
+                width: parent.width; height: bottom.stacked ? 48 * 2 + 8 : 48
                 Row {
+                    id: leftRow
                     spacing: 8
-                    anchors.verticalCenter: parent.verticalCenter
+                    y: parent.height - 48 + (48 - height) / 2
+                    onWidthChanged: Qt.callLater(bottom.relayout)
                     PinHover { id: leftPin }
                     IconButton { objectName: "pvPrev"; icon: "prev"; onMedia: true; size: 44; iconSize: 15; tip: qsTr("Anterior (P)"); onClicked: player.previous() }
                     IconButton { objectName: "pvNext"; icon: "next"; onMedia: true; size: 44; iconSize: 15; tip: qsTr("Próximo (N)"); onClicked: player.next() }
@@ -661,9 +696,11 @@ Item {
                     PillButton { objectName: "pvSleep"; variant: "glass"; icon: "timer"; text: player.sleepMinutes > 0 ? qsTr("%1 min").arg(player.sleepMinutes) : (bottom.compact ? "" : qsTr("Timer")); h: 44; checked: pv.panel === "sleep"; onClicked: pv.togglePanel("sleep") }
                 }
                 Row {
+                    id: rightRow
                     anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
+                    y: (48 - height) / 2
                     spacing: 6
+                    onWidthChanged: Qt.callLater(bottom.relayout)
                     PinHover { id: rightPin }
                     IconButton { objectName: "pvShuffle"; icon: "shuffle"; onMedia: true; size: 44; iconSize: 15; checked: player.shuffle; tip: qsTr("Aleatório"); onClicked: player.toggleShuffle() }
                     IconButton { objectName: "pvLoop"; label: "A-B"; motion: "pop"; onMedia: true; size: 44; iconSize: 15; checked: player.loopA >= 0

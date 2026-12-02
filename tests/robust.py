@@ -5394,6 +5394,177 @@ def layout_smallest_window_at_150_percent():
     check(not uniq, "everything fits at 150 % in the smallest window", "\n          " + "\n          ".join(uniq[:60]))
 
 
+# ============================================================ layout: nothing overlaps, at any size
+_OVERLAP_KINDS = ("IconButton", "PillButton", "Chip", "SkipButton", "Segmented", "Toggle", "MiniSlider",
+                  "SearchField", "QQuickText", "PlayGlyph", "MediaCard", "MusicRow")
+
+
+def _overlapping(root_item, where, win_=None):
+    """Controls and texts on screen that cover each other. Each candidate is cut to what its
+    clipping ancestors and the window let show; parts of one control (its icon and its label),
+    an item and its own ancestor, and what sits inside the open panel versus what is under it
+    are not compared."""
+    from PySide6.QtCore import QPointF, QRectF
+    W = win_ or win()
+    win_r = QRectF(0, 0, W.width(), W.height())
+    found = []
+
+    def kind(it):
+        n = it.metaObject().className()
+        return next((k for k in _OVERLAP_KINDS if n.startswith(k)), None)
+
+    def walk(it, clip, op, control, layer):
+        if not it.isVisible():
+            return
+        op *= it.opacity()
+        if op < 0.3:
+            return
+        tl = it.mapToScene(QPointF(0, 0))
+        r = QRectF(tl.x(), tl.y(), it.width() * it.scale(), it.height() * it.scale())
+        if it.clip():
+            clip = clip.intersected(r)
+        name = it.objectName() or ""
+        cls = it.metaObject().className()
+        # layers drawn over the page on purpose: the open panel, menus, toasts, tips, and the
+        # miniplayer floating over content that scrolls under it
+        # and each card of music mode's 3D carousel (the next ones stand behind the current one)
+        if name in ("popover", "miniPlayer") or name.startswith("mcard_")                 or cls.startswith(("Popover", "Toast", "Tip", "MediaMenu", "MiniPlayer")):
+            layer = name or cls
+        k = kind(it)
+        if k and control is None:
+            if not (k == "QQuickText" and not (it.property("text") or "").strip()):
+                shown = r.intersected(clip)
+                if shown.width() > 1.5 and shown.height() > 1.5:
+                    found.append((it, shown, layer, name or (it.property("text") or cls)[:30]))
+            if k != "QQuickText":
+                control = it
+        for c in it.childItems():
+            walk(c, clip, op, control, layer)
+
+    walk(root_item, win_r, 1.0, None, "")
+    out = []
+    for i in range(len(found)):
+        a, ra, la, na = found[i]
+        for b, rb, lb, nb in found[i + 1:]:
+            if la != lb:
+                continue
+            inter = ra.intersected(rb)
+            if inter.width() > 2 and inter.height() > 2:
+                out.append(f"{where}: “{na}” overlaps “{nb}” ({inter.width():.0f}×{inter.height():.0f} px)")
+    return out
+
+
+def _overlap_tour(sizes, label):
+    """Every page, the player with its controls and each of its panels, and music mode, at each size."""
+    e, w = eng(), win()
+    problems = []
+    e.openFiles([str(H.fx["video"]), str(H.fx["video2"])])
+    playing_media(video=True)
+    pv = H.parts.find("playerView")
+    for (W, Hh) in sizes:
+        w.setWidth(W); w.setHeight(Hh)
+        pump(0.6)
+        tag = f"{label}{W}x{Hh}"
+        w.setProperty("playerOpen", False)
+        for page in range(7):
+            w.setProperty("page", page)
+            pump(0.4)
+            problems += _overlapping(w.contentItem(), f"{tag}/page{page}")
+        w.setProperty("page", 5)
+        sp = H.parts.find("settingsPage")
+        tabs = sp.property("tabs")
+        tabs = tabs.toVariant() if hasattr(tabs, "toVariant") else tabs
+        for tab in [t["key"] for t in tabs]:
+            sp.setProperty("tab", tab)
+            pump(0.2)
+            for y in range(0, int(sp.property("contentHeight")), 450):
+                sp.setProperty("contentY", y)
+                pump(0.15)
+                problems += _overlapping(w.contentItem(), f"{tag}/settings:{tab}@{y}")
+        sp.setProperty("contentY", 0)
+        w.setProperty("playerOpen", True)
+        pump(0.7)
+        for panel in ("", "tracks", "speed", "eq", "adjust", "sleep", "info", "cast", "tools"):
+            pv.setProperty("panel", panel)
+            pv.setProperty("controlsVisible", True)
+            pump(0.4)
+            problems += _overlapping(w.contentItem(), f"{tag}/player:{panel or 'controls'}")
+        pv.setProperty("panel", "")
+    # music mode at each size
+    e.openFiles([str(H.fx["tone_long"]), str(H.fx["tone_a"])])
+    playing_media(video=False)
+    wait(lambda: e.isAudio, 3, "music mode")
+    for (W, Hh) in sizes:
+        w.setWidth(W); w.setHeight(Hh)
+        pump(0.7)
+        problems += _overlapping(w.contentItem(), f"{label}{W}x{Hh}/music")
+    w.setProperty("playerOpen", False)
+    return problems
+
+
+SIZES = ((1040, 660), (1280, 720), (1440, 900), (1920, 1080))
+
+
+@scenario(timeout=600)
+def layout_nothing_overlaps_at_any_size():
+    """At the smallest window the app allows and at common sizes, on every page, settings tab,
+    the player (controls and each panel) and music mode: no button, chip, slider or text sits on
+    top of another one."""
+    from PySide6.QtQml import QQmlComponent
+    # the detector itself: two buttons laid on each other must be reported
+    comp = QQmlComponent(H.parts.qml)
+    comp.setData(b'import QtQuick\nItem { x: 300; y: 300; width: 200; height: 60\n'
+                 b' PillButton { text: "probe one"; x: 0 }\n PillButton { text: "probe two"; x: 40 } }',
+                 Path(__file__).resolve().parents[1].joinpath("src/refrata/ui/probe.qml").as_uri())
+    probe = comp.create()
+    check(probe is not None, "the probe builds", str(comp.errorString()))
+    probe.setParentItem(win().contentItem())
+    pump(0.2)
+    found = _overlapping(win().contentItem(), "probe")
+    check(any("probe one" in f or "probe two" in f for f in found), "the overlap detector catches a known overlap", str(found[:5]))
+    probe.setParentItem(None)
+    probe.deleteLater()
+    pump(0.2)
+    problems = _overlap_tour(SIZES, "")
+    # the longest languages, and the queue panel taking room from the player's bottom row
+    e, w, i18n = eng(), win(), H.parts.i18n
+    pv = H.parts.find("playerView")
+    e.openFiles([str(H.fx["video"]), str(H.fx["video2"])])
+    playing_media(video=True)
+    for code in ("de", "ru", "fr", "hi"):
+        i18n.setProperty("language", code)
+        pump(0.4)
+        for (W, Hh) in ((1040, 660), (1280, 720), (1440, 900)):
+            w.setWidth(W); w.setHeight(Hh)
+            pump(0.5)
+            w.setProperty("playerOpen", False)
+            for page in range(7):
+                w.setProperty("page", page)
+                pump(0.3)
+                problems += _overlapping(w.contentItem(), f"{code}/{W}x{Hh}/page{page}")
+            w.setProperty("playerOpen", True)
+            pump(0.6)
+            for queue in (False, True):
+                pv.setProperty("queueOpen", queue)
+                pv.setProperty("controlsVisible", True)
+                pump(0.6)
+                problems += _overlapping(w.contentItem(), f"{code}/{W}x{Hh}/player{'+queue' if queue else ''}")
+            pv.setProperty("queueOpen", False)
+    i18n.setProperty("language", "auto")
+    uniq = sorted(set(problems))
+    H.notes.append(f"{len(uniq)} overlap(s)")
+    Path(os.environ["REFRATA_DATA"]).parent.joinpath("overlaps.txt").write_text("\n".join(uniq), encoding="utf8")
+    check(not uniq, "nothing overlaps at any size", "\n          " + "\n          ".join(uniq[:80]))
+
+
+@scenario(timeout=600, env={"QT_SCALE_FACTOR": "1.5"})
+def layout_nothing_overlaps_at_150_percent():
+    """The same at Windows display scale 150 %, smallest window and a common one."""
+    uniq = sorted(set(_overlap_tour(((1040, 660), (1280, 800)), "150%:")))
+    H.notes.append(f"{len(uniq)} overlap(s)")
+    check(not uniq, "nothing overlaps at 150 %", "\n          " + "\n          ".join(uniq[:80]))
+
+
 # ============================================================ scenario: monkey
 MONKEY_DENY = ("Open", "AddFolder", "addSubBtn", "pvReveal", "aboutContact", "aboutSource", "aboutChip_",
                "toggleAutostart", "toggleAutoUpdate", "toggleBackground", "toggleQuickLook", "update",

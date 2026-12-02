@@ -17,6 +17,16 @@ ship updated components only (libVLC, yt-dlp, python-vlc) after passing the full
   the middle for a moment; a test checks that no control overlaps another at any size. The keys work there too (↑ ↓ M [ ] = N P).
   The controls grow with the window. Asked for by viewers.
 
+### Fixed
+- The player's bottom buttons ran into each other between about 1180 and 1300 px wide, in longer
+  languages, and with the queue open: their labels now show only when they fit (measured in the
+  language on screen), and a window too narrow even for the icons puts the right-hand buttons on a
+  line of their own. The middle buttons rise to stay clear of them.
+- A page title in a long language ran under the search box on a small window (History in Russian):
+  titles now shrink to fit the room the buttons leave.
+- New test: on every page, settings tab, player panel and music mode, at four window sizes, at
+  150 % and in the longest languages, no button, slider or text may overlap another.
+
 ## [2.2.0] - 2026-12-01
 ### Added
 - History (Ctrl+H, and a new button on the side bar): everything ever played, files and links, kept
