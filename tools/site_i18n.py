@@ -43,14 +43,11 @@ PIECES = [
     ('<a class="pill light" href="#download">Baixar</a>', '<a class="pill light" href="#download">Download</a>',
      '<a class="pill light" href="#download">Descargar</a>'),
     # hero
-    ('<p class="eyebrow">Refrata <span data-version>2.2</span> · grátis e de código aberto</p>',
-     '<p class="eyebrow">Refrata <span data-version>2.2</span> · free and open source</p>',
-     '<p class="eyebrow">Refrata <span data-version>2.2</span> · gratis y de código abierto</p>'),
     ("<h1>Player de vídeo e música<br><em>com HDR de verdade.</em></h1>", "<h1>Video and music player<br><em>with true HDR.</em></h1>",
      "<h1>Reproductor de vídeo y música<br><em>con HDR de verdad.</em></h1>"),
-    ("O Refrata abre praticamente qualquer arquivo com o motor do VLC e mostra cada vídeo como ele foi feito: HDR com o brilho real, movimento suave na taxa do seu monitor e legendas escritas por IA no seu próprio computador.",
-     "Refrata opens almost any file with the VLC engine and shows each video the way it was made: HDR at its real brightness, smooth motion at your monitor’s refresh rate and subtitles written by AI on your own computer.",
-     "Refrata abre casi cualquier archivo con el motor de VLC y muestra cada vídeo tal como se hizo: HDR con su brillo real, movimiento fluido a la frecuencia de tu monitor y subtítulos escritos por IA en tu propio ordenador."),
+    ("Grátis e de código aberto, o Refrata abre praticamente qualquer arquivo com o motor do VLC e mostra cada vídeo como ele foi feito: HDR com o brilho real, movimento suave na taxa do seu monitor e legendas escritas por IA no seu próprio computador.",
+     "Free and open source, Refrata opens almost any file with the VLC engine and shows each video the way it was made: HDR at its real brightness, smooth motion at your monitor’s refresh rate and subtitles written by AI on your own computer.",
+     "Gratis y de código abierto, Refrata abre casi cualquier archivo con el motor de VLC y muestra cada vídeo tal como se hizo: HDR con su brillo real, movimiento fluido a la frecuencia de tu monitor y subtítulos escritos por IA en tu propio ordenador."),
     ("<strong>Baixar para Windows</strong>", "<strong>Download for Windows</strong>", "<strong>Descargar para Windows</strong>"),
     ("<small data-version-line>Windows 10 e 11 · 64 bits</small>", "<small data-version-line>Windows 10 and 11 · 64-bit</small>",
      "<small data-version-line>Windows 10 y 11 · 64 bits</small>"),
@@ -70,8 +67,6 @@ PIECES = [
      "<dt>recopilación de datos</dt><dd>0</dd><span>sin anuncios ni cuenta</span>"),
     # picture quality
     ('id="imagem" data-chapter="Imagem"', 'id="imagem" data-chapter="Picture"', 'id="imagem" data-chapter="Imagen"'),
-    ('<p class="eyebrow">Imagem</p>', '<p class="eyebrow">Picture</p>',
-     '<p class="eyebrow">Imagen</p>'),
     ('<h2>A imagem que o filme foi feito para ter.</h2>',
      '<h2>The picture the film was made to have.</h2>',
      '<h2>La imagen que la película debía tener.</h2>'),
@@ -113,8 +108,6 @@ PIECES = [
      "Da más vida al vídeo normal: sombras y luces más abiertas y una nitidez que se adapta a la imagen, sin halos."),
     # video
     ('id="video" data-chapter="Vídeo"', 'id="video" data-chapter="Video"', 'id="video" data-chapter="Vídeo"'),
-    ('<p class="eyebrow">Vídeo</p>', '<p class="eyebrow">Video</p>',
-     '<p class="eyebrow">Vídeo</p>'),
     ('<h2>O filme na tela inteira e os controles só quando você mexe o mouse.</h2>',
      '<h2>The film fills the screen, and the controls show only when you move the mouse.</h2>',
      '<h2>La película a pantalla completa y los controles solo cuando mueves el ratón.</h2>'),
@@ -137,8 +130,6 @@ PIECES = [
      'alt="Picture panel open over the video, with brightness, contrast, saturation, gamma, hue and framing"',
      'alt="Panel Imagen abierto sobre el vídeo, con brillo, contraste, saturación, gamma, tono y encuadre"'),
     # tools
-    ('<p class="eyebrow">Ferramentas</p>', '<p class="eyebrow">Tools</p>',
-     '<p class="eyebrow">Herramientas</p>'),
     ('id="ferramentas" data-chapter="Legendas"', 'id="ferramentas" data-chapter="Subtitles"', 'id="ferramentas" data-chapter="Subtítulos"'),
     ('<h2>Legendas que se escrevem sozinhas e as ferramentas de quem assiste muito.</h2>',
      '<h2>Subtitles that write themselves, and the tools heavy watchers ask for.</h2>',
@@ -174,7 +165,6 @@ PIECES = [
      "Guarda el fragmento marcado de A a B como vídeo, sin perder calidad y manteniendo el HDR, o como GIF animado para enviarlo."),
     # windows moments
     ('id="rapido" aria-label="Atalhos do Windows"', 'id="rapido" aria-label="Windows shortcuts"', 'id="rapido" aria-label="Atajos de Windows"'),
-    ('<p class="eyebrow">No Windows</p>', '<p class="eyebrow">On Windows</p>', '<p class="eyebrow">En Windows</p>'),
     ("<h2>Três atalhos que mudam o jeito de assistir.</h2>", "<h2>Three shortcuts that change how you watch.</h2>",
      "<h2>Tres atajos que cambian cómo ves.</h2>"),
     ('role="tablist" aria-label="Atalhos do Windows"', 'role="tablist" aria-label="Windows shortcuts"', 'role="tablist" aria-label="Atajos de Windows"'),
@@ -205,8 +195,6 @@ PIECES = [
      'alt="Ventana de vista previa de Refrata flotando con un vídeo, el nombre del archivo y 3 de 4 en la carpeta"'),
     # library
     ('id="biblioteca" data-chapter="Biblioteca"', 'id="biblioteca" data-chapter="Library"', 'id="biblioteca" data-chapter="Biblioteca"'),
-    ('<p class="eyebrow">Biblioteca</p>', '<p class="eyebrow">Library</p>',
-     '<p class="eyebrow">Biblioteca</p>'),
     ('<h2>Seus vídeos e músicas, organizados sem você mexer em nada.</h2>',
      '<h2>Your videos and music, organized without lifting a finger.</h2>',
      '<h2>Tus vídeos y tu música, ordenados sin que muevas un dedo.</h2>'),
@@ -221,8 +209,6 @@ PIECES = [
      'alt="Cuadrícula de vídeos de la biblioteca con miniaturas y duración"'),
     # features
     ('id="recursos" data-chapter="Recursos"', 'id="recursos" data-chapter="Features"', 'id="recursos" data-chapter="Funciones"'),
-    ('<p class="eyebrow">Recursos</p>', '<p class="eyebrow">Features</p>',
-     '<p class="eyebrow">Funciones</p>'),
     ('<h2>Tudo que um player completo precisa, à mão e sem submenus.</h2>',
      '<h2>Everything a complete player needs, at hand and out of submenus.</h2>',
      '<h2>Todo lo que necesita un reproductor completo, a mano y fuera de submenús.</h2>'),
@@ -270,12 +256,11 @@ PIECES = [
      "Paquetes .deb y .tar.gz para Ubuntu 24.04, Debian 13 y Mint 22, con la misma biblioteca, el modo música, el Historial y las teclas multimedia."),
     # history (2.2)
     ('id="historico" data-chapter="Histórico"', 'id="historico" data-chapter="History"', 'id="historico" data-chapter="Historial"'),
-    ('<p class="eyebrow">Novo na 2.2</p>', '<p class="eyebrow">New in 2.2</p>', '<p class="eyebrow">Nuevo en la 2.2</p>'),
     ("<h2>Tudo o que você já assistiu, guardado para sempre.</h2>", "<h2>Everything you have ever watched, kept for good.</h2>",
      "<h2>Todo lo que has visto, guardado para siempre.</h2>"),
-    ("O Histórico (<kbd>Ctrl</kbd>+<kbd>H</kbd>) lembra cada vídeo, música e link que tocou, sem limite. Um clique continua do ponto onde você parou, mesmo num filme de meses atrás.",
-     "History (<kbd>Ctrl</kbd>+<kbd>H</kbd>) remembers every video, song and link that played, with no limit. One click picks up where you stopped, even in a movie from months ago.",
-     "El Historial (<kbd>Ctrl</kbd>+<kbd>H</kbd>) recuerda cada vídeo, canción y enlace que sonó, sin límite. Un clic sigue desde donde paraste, incluso en una película de hace meses."),
+    ("Novo na 2.2, o Histórico (<kbd>Ctrl</kbd>+<kbd>H</kbd>) lembra cada vídeo, música e link que tocou, sem limite. Um clique continua do ponto onde você parou, mesmo num filme de meses atrás.",
+     "New in 2.2, History (<kbd>Ctrl</kbd>+<kbd>H</kbd>) remembers every video, song and link that played, with no limit. One click picks up where you stopped, even in a movie from months ago.",
+     "Nuevo en la 2.2, el Historial (<kbd>Ctrl</kbd>+<kbd>H</kbd>) recuerda cada vídeo, canción y enlace que sonó, sin límite. Un clic sigue desde donde paraste, incluso en una película de hace meses."),
     ("<li>Separado por dia, com busca que ignora acentos e maiúsculas</li>", "<li>Grouped by day, with a search that ignores accents and case</li>",
      "<li>Separado por día, con una búsqueda que ignora acentos y mayúsculas</li>"),
     ("<li>Mostra onde você parou, o que viu até o fim e quantas vezes tocou</li>", "<li>Shows where you stopped, what you watched to the end and how many times it played</li>",
@@ -294,7 +279,6 @@ PIECES = [
      "Solo en tu ordenador, en un archivo del propio Refrata. Nada sale a internet y nadie más lo ve. En el Historial puedes quitar un elemento o borrarlo todo de una vez."),
     # music
     ('id="musica" data-chapter="Música"', 'id="musica" data-chapter="Music"', 'id="musica" data-chapter="Música"'),
-    ('<p class="eyebrow">Modo música</p>', '<p class="eyebrow">Music mode</p>', '<p class="eyebrow">Modo música</p>'),
     ('<h2>Um player de música completo, dentro do mesmo app.</h2>',
      '<h2>A complete music player, inside the same app.</h2>',
      '<h2>Un reproductor de música completo, dentro de la misma aplicación.</h2>'),
@@ -313,7 +297,6 @@ PIECES = [
      'alt="Refrata music library with covers, artists and lengths"',
      'alt="Biblioteca de música de Refrata con portadas, artistas y duración"'),
     # updates
-    ('<p class="eyebrow">Atualizações</p>', '<p class="eyebrow">Updates</p>', '<p class="eyebrow">Actualizaciones</p>'),
     ('<h2>Atualizações pelo próprio app, conferidas antes de instalar.</h2>',
      '<h2>Updates through the app itself, checked before they install.</h2>',
      '<h2>Actualizaciones desde la propia aplicación, comprobadas antes de instalar.</h2>'),
@@ -331,7 +314,6 @@ PIECES = [
      "La instalación se hace en segundo plano y la aplicación se vuelve a abrir en la versión nueva, con tu biblioteca y tus ajustes tal como estaban."),
     # download
     ('id="download" data-chapter="Download"', 'id="download" data-chapter="Download"', 'id="download" data-chapter="Descarga"'),
-    ('<p class="eyebrow">Download</p>', '<p class="eyebrow">Download</p>', '<p class="eyebrow">Descarga</p>'),
     ("<h2>Refrata <span data-version>para Windows</span></h2>", "<h2>Refrata <span data-version>for Windows</span></h2>",
      "<h2>Refrata <span data-version>para Windows</span></h2>"),
     ('Grátis, sem anúncios, sem conta e sem coleta de dados. O motor do VLC já vem dentro, então não precisa instalar mais nada.',
@@ -357,7 +339,6 @@ PIECES = [
      "¿Quieres comprobar el archivo? El SHA-256 de cada versión está publicado en la página de la versión."),
     # faq
     ('id="duvidas" data-chapter="Dúvidas"', 'id="duvidas" data-chapter="FAQ"', 'id="duvidas" data-chapter="Preguntas"'),
-    ('<p class="eyebrow">Dúvidas</p>', '<p class="eyebrow">FAQ</p>', '<p class="eyebrow">Preguntas</p>'),
     ('<h2>Perguntas frequentes</h2>',
      '<h2>Frequently asked questions</h2>',
      '<h2>Preguntas frecuentes</h2>'),
@@ -404,7 +385,6 @@ PIECES = [
      "In Windows Settings, go to <b>Apps</b>, find Refrata and click <b>Uninstall</b>. That also removes the start-with-Windows option if it was on.",
      "En Configuración de Windows, ve a <b>Aplicaciones</b>, busca Refrata y haz clic en <b>Desinstalar</b>. También quita el inicio con Windows, si estaba activado."),
     # transparency
-    ('<p class="eyebrow">Transparência</p>', '<p class="eyebrow">Transparency</p>', '<p class="eyebrow">Transparencia</p>'),
     ('<h2>Código aberto e nenhum dado coletado.</h2>',
      '<h2>Open source, with no data collected.</h2>',
      '<h2>Código abierto y ningún dato recopilado.</h2>'),

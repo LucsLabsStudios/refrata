@@ -10,8 +10,8 @@ Todos os codecs, formatos e protocolos que o VLC toca, numa interface desenhada 
 brilho real, movimento suave e legendas escritas por IA no seu próprio computador.
 
 [![Última versão](https://img.shields.io/github/v/release/LucsLabsStudios/refrata?label=vers%C3%A3o&color=FF7A2F)](https://github.com/LucsLabsStudios/refrata/releases/latest)
-[![Build Windows](https://img.shields.io/github/actions/workflow/status/LucsLabsStudios/refrata/build.yml?branch=main&label=windows)](https://github.com/LucsLabsStudios/refrata/actions/workflows/build.yml)
-[![Testes Linux](https://img.shields.io/github/actions/workflow/status/LucsLabsStudios/refrata/linux.yml?branch=main&label=linux)](https://github.com/LucsLabsStudios/refrata/actions/workflows/linux.yml)
+<!-- os selos do CI (build.yml, linux.yml) voltam quando o GitHub Actions rodar de novo -->
+[![Plataformas: Windows | Linux](https://img.shields.io/badge/plataformas-Windows%20%7C%20Linux-555)](https://refrata.vercel.app)
 [![Licença: GPL-3.0](https://img.shields.io/github/license/LucsLabsStudios/refrata?color=3E91FF&label=licen%C3%A7a)](LICENSE)
 
 [**Baixar**](https://refrata.vercel.app) · [Lançamentos](https://github.com/LucsLabsStudios/refrata/releases) · [Histórico de mudanças](CHANGELOG.md) · [Relatar um bug](https://github.com/LucsLabsStudios/refrata/issues/new/choose) · [English](README.md)

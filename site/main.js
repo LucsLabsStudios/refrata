@@ -316,3 +316,104 @@ document.querySelectorAll(".lang-switch a").forEach((a) =>
     try { localStorage.setItem("refrata-lang", a.dataset.lang); } catch (_) { /* private mode */ }
   })
 );
+
+// ------------------------------------------------------------------ the pointer's trail of light
+// The pointer moves like a ray through the prism: a bright core that, as it ages, fans out into the
+// page's spectrum (amber, ember, magenta) and fades in under half a second. A click lets go a small
+// ring of the same light. Mouse only, never with reduced motion; drawn only while something is moving,
+// on one canvas, in additive light (it can only brighten, never hide what is under it).
+(() => {
+  const fine = matchMedia("(hover: hover) and (pointer: fine)");
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  let canvas = null, ctx = null, raf = 0, w = 0, h = 0;
+  const pts = [], rings = [];
+  const LIFE = 420, RING = 520, MAX = 90;
+  // core first, then the three bands that split off it (rgb, side)
+  const BANDS = [["255, 214, 160", -1], ["255, 122, 47", 0], ["224, 57, 140", 1]];
+
+  function size() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = innerWidth; h = innerHeight;
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function wake() { if (!raf) raf = requestAnimationFrame(draw); }
+  function move(e) {
+    if (e.pointerType !== "mouse") return;
+    const now = performance.now();
+    const list = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+    for (const p of (list.length ? list : [e])) pts.push({ x: p.clientX, y: p.clientY, t: now });
+    if (pts.length > MAX) pts.splice(0, pts.length - MAX);
+    wake();
+  }
+  function down(e) {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    rings.push({ x: e.clientX, y: e.clientY, t: performance.now() });
+    wake();
+  }
+  function draw(now) {
+    ctx.clearRect(0, 0, w, h);
+    while (pts.length && now - pts[0].t > LIFE) pts.shift();
+    while (rings.length && now - rings[0].t > RING) rings.shift();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.lineCap = "round";
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i];
+      const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
+      if (len < 0.5) continue;
+      const age = Math.min(1, (now - b.t) / LIFE), life = 1 - age;
+      const nx = -dy / len, ny = dx / len;
+      const split = 1.5 + age * 8;             // the bands drift apart as the light gets older
+      ctx.strokeStyle = `rgba(255, 122, 47, ${0.1 * life})`;   // a soft glow under the ray
+      ctx.lineWidth = 4 + 10 * life;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      for (const [rgb, side] of BANDS) {
+        const o = side * split;
+        ctx.strokeStyle = `rgba(${rgb}, ${0.75 * life * life})`;
+        ctx.lineWidth = 0.8 + 2.6 * life;
+        ctx.beginPath();
+        ctx.moveTo(a.x + nx * o, a.y + ny * o);
+        ctx.lineTo(b.x + nx * o, b.y + ny * o);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = `rgba(255, 248, 239, ${0.95 * life * life * life})`;   // the white core, the youngest part only
+      ctx.lineWidth = 1.8 * life;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+    for (const r of rings) {
+      const p = (now - r.t) / RING, ease = 1 - Math.pow(1 - p, 3);
+      BANDS.forEach(([rgb], k) => {
+        ctx.strokeStyle = `rgba(${rgb}, ${0.55 * (1 - p)})`;
+        ctx.lineWidth = 1.5 * (1 - p) + 0.3;
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, 5 + ease * (20 + k * 5), 0, Math.PI * 2);
+        ctx.stroke();
+      });
+    }
+    raf = pts.length || rings.length ? requestAnimationFrame(draw) : 0;
+    if (!raf) ctx.clearRect(0, 0, w, h);
+  }
+  function on() {
+    if (canvas || !fine.matches || still.matches) return;
+    canvas = document.createElement("canvas");
+    canvas.className = "light-trail";
+    canvas.setAttribute("aria-hidden", "true");
+    ctx = canvas.getContext("2d");
+    document.body.appendChild(canvas);
+    size();
+    addEventListener("resize", size, { passive: true });
+    addEventListener("pointermove", move, { passive: true });
+    addEventListener("pointerdown", down, { passive: true });
+  }
+  function off() {
+    if (!canvas) return;
+    cancelAnimationFrame(raf); raf = 0; pts.length = 0; rings.length = 0;
+    removeEventListener("resize", size); removeEventListener("pointermove", move); removeEventListener("pointerdown", down);
+    canvas.remove(); canvas = ctx = null;
+  }
+  const decide = () => (fine.matches && !still.matches ? on() : off());
+  fine.addEventListener("change", decide);
+  still.addEventListener("change", decide);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { pts.length = 0; rings.length = 0; } });
+  decide();
+})();

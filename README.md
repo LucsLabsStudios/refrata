@@ -10,8 +10,8 @@ Every codec, format and protocol VLC plays, in an interface designed from scratc
 real brightness, smooth motion and subtitles written by AI on your own computer.
 
 [![Latest release](https://img.shields.io/github/v/release/LucsLabsStudios/refrata?label=release&color=FF7A2F)](https://github.com/LucsLabsStudios/refrata/releases/latest)
-[![Windows build](https://img.shields.io/github/actions/workflow/status/LucsLabsStudios/refrata/build.yml?branch=main&label=windows)](https://github.com/LucsLabsStudios/refrata/actions/workflows/build.yml)
-[![Linux tests](https://img.shields.io/github/actions/workflow/status/LucsLabsStudios/refrata/linux.yml?branch=main&label=linux)](https://github.com/LucsLabsStudios/refrata/actions/workflows/linux.yml)
+<!-- CI badges (build.yml, linux.yml) come back once GitHub Actions runs again -->
+[![Platforms: Windows | Linux](https://img.shields.io/badge/platforms-Windows%20%7C%20Linux-555)](https://refrata.vercel.app)
 [![License: GPL-3.0](https://img.shields.io/github/license/LucsLabsStudios/refrata?color=3E91FF)](LICENSE)
 
 [**Download**](https://refrata.vercel.app) · [Releases](https://github.com/LucsLabsStudios/refrata/releases) · [Changelog](CHANGELOG.md) · [Report a bug](https://github.com/LucsLabsStudios/refrata/issues/new/choose) · [Português](README.pt-BR.md)

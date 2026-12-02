@@ -15,7 +15,7 @@
   --surface2: #191613;
   --ink: #f5efe8;
   --dim: #a99e95;
-  --faint: #6b625b;
+  --faint: #8a8077;   /* 4.5:1 or better on every surface of the page */
   --line: rgba(255, 255, 255, 0.08);
   --line-strong: rgba(255, 255, 255, 0.15);
   --ember: #ff7a2f;
@@ -31,7 +31,7 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; overflow-x: clip; scroll-padding-top: 72px; }
+html { scroll-behavior: smooth; overflow-x: clip; scroll-padding-top: 72px; scrollbar-color: #3a3029 var(--bg); scrollbar-width: thin; }
 body {
   margin: 0;
   background: var(--bg);
@@ -57,10 +57,6 @@ h2 .dim, h3 .dim { color: var(--faint); }
 h3 { font-size: 18px; letter-spacing: -0.015em; font-weight: 600; }
 p { text-wrap: pretty; }
 .lead { color: var(--dim); font-size: clamp(16px, 1.25vw, 19px); line-height: 1.55; max-width: 34em; margin: 28px 0 0; }
-.eyebrow {
-  margin: 0 0 24px;
-  color: var(--amber); font: 500 15px/1.5 var(--sans); letter-spacing: -0.01em;
-}
 .ch-n {
   display: inline-block; margin-right: 12px; padding: 5px 8px; border-radius: 6px;
   color: #0b0908; background: var(--ink); letter-spacing: 0.04em; font-variant-numeric: tabular-nums;
@@ -220,7 +216,6 @@ kbd, .keycap {
   padding: 120px var(--gutter) clamp(56px, 10vh, 112px);
 }
 .hero-copy h1 { max-width: 12ch; }
-.hero-copy .eyebrow { color: var(--amber); }
 .hero-player {
   grid-row: 2; margin: 24px auto 0; width: min(1180px, 100% - 2 * var(--gutter));
   border-radius: 18px; overflow: hidden; background: #000;
@@ -322,7 +317,6 @@ kbd, .keycap {
     max-width: none; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
     column-gap: clamp(48px, 7vw, 128px); align-items: end;
   }
-  .ch-head:has(> .lead) > .eyebrow { grid-column: 1 / -1; }
   .ch-head:has(> .lead) > .lead { margin: 0; padding-bottom: 0.35em; max-width: 30em; }
 }
 
@@ -373,7 +367,7 @@ kbd, .keycap {
 .f-tag { top: 18px; padding: 6px 11px; border-radius: 999px; font: 500 11px/1 var(--mono); letter-spacing: 0.12em; pointer-events: none; transition: opacity 300ms ease; }
 .f-tag.left { left: 18px; color: var(--dim); }
 .f-tag.right { right: 18px; color: var(--amber); }
-.f-cap { left: 18px; bottom: 16px; padding: 4px 9px; border-radius: 7px; font: 10px var(--mono); color: rgba(245, 239, 232, 0.6); pointer-events: none; border-color: transparent; }
+.f-cap { left: 18px; bottom: 16px; padding: 4px 9px; border-radius: 7px; font: 11px var(--mono); color: rgba(245, 239, 232, 0.7); pointer-events: none; border-color: transparent; }
 /* HDR10+ readout, like the app's file details */
 .hud {
   left: 18px; top: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; max-width: calc(100% - 36px);
@@ -812,3 +806,23 @@ kbd, .keycap {
 /* the first time the reel is seen, the divider sweeps once to show that it moves */
 .frame.hint { animation: cmp-hint 2200ms var(--ease-in-out) 400ms both; }
 @keyframes cmp-hint { 0% { --pos: 50%; } 35% { --pos: 28%; } 70% { --pos: 68%; } 100% { --pos: 50%; } }
+
+/* ------------------------------------------------------------------ the pointer: a prism, and a play button on what you can press.
+   Drawn by the system from an SVG (no element chasing the mouse, so no lag); the trail of light it leaves is
+   main.js's canvas. Only with a mouse: touch and pen keep their own. */
+@media (hover: hover) and (pointer: fine) {
+  html { cursor: url("/img/cursor.svg") 4 3, auto; }
+  a, button, summary, label, [role="tab"], .scrub-track, .sr-toggle, .copy-sha {
+    cursor: url("/img/cursor-play.svg") 16 16, pointer;
+  }
+  .f-range { cursor: ew-resize; }
+  code, kbd, .fine code { cursor: text; }
+}
+.light-trail { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 60; mix-blend-mode: screen; }
+
+/* switching PT / EN / ES fades one page into the other instead of a white flash */
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 280ms; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+}
