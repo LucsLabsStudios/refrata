@@ -35,7 +35,7 @@ Window {
     readonly property var rates: [0.5, 0.75, 1, 1.25, 1.5, 2]
     function rateText(r) { return r.toFixed(2).replace(/\.?0+$/, "") }
 
-    // a small sign above the time line for what the wheel and the keys change (small PiP only)
+    // a small sign in the middle for the volume the wheel and the keys change (small PiP only)
     property string osdIcon: ""
     property string osdText: ""
     property real osdLevel: -1
@@ -51,12 +51,12 @@ Window {
     }
     function rateBy(d) {
         player.rate = Math.max(0.25, Math.min(4, Math.round((player.rate + d) * 100) / 100))
-        osd("speed", qsTr("Velocidade %1×").arg(rateText(player.rate)), -1)
+        wheelTimer.restart()      // the speed button shows the new value itself
     }
     function nextRate() {
         var i = rates.findIndex(function (r) { return r > player.rate + 0.001 })
         player.rate = i < 0 ? rates[0] : rates[i]
-        osd("speed", qsTr("Velocidade %1×").arg(rateText(player.rate)), -1)
+        wheelTimer.restart()
     }
 
     function place() {
@@ -150,6 +150,24 @@ Window {
         }
     }
 
+    // the speed: a click steps through the usual speeds, the wheel over it fine-tunes
+    component SpeedButton: PillButton {
+        variant: "glass"; onMedia: true; h: 26; fontSize: 12
+        text: pip.rateText(player.rate) + "×"
+        checked: Math.abs(player.rate - 1) > 0.001
+        onClicked: pip.nextRate()
+        WheelHandler {
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            property real acc: 0
+            onWheel: (ev) => {
+                acc += ev.angleDelta.y
+                while (Math.abs(acc) >= 120) { pip.rateBy(acc > 0 ? 0.25 : -0.25); acc -= acc > 0 ? 120 : -120 }
+            }
+        }
+        HoverHandler { id: speedHover }
+        Tip { text: qsTr("Velocidade %1×").arg(pip.rateText(player.rate)); shown: speedHover.hovered }
+    }
+
     // ---------------------------------------------------------------- controls
     // The same language as the full player: the picture dims evenly under the mouse, the buttons
     // are frosted glass over it (the 10 s arrows, the play glyph that turns into pause).
@@ -173,10 +191,16 @@ Window {
         Text {
             anchors.left: parent.left; anchors.right: topRow.left; anchors.top: parent.top
             anchors.leftMargin: 14; anchors.rightMargin: 8; anchors.topMargin: 15
-            visible: pip.width >= 300
+            visible: pip.roomy
             text: player.title
             color: Qt.rgba(1, 1, 1, 0.92); font.pixelSize: 12; font.weight: Font.DemiBold
             elide: Text.ElideRight
+        }
+        SpeedButton {
+            objectName: "pipSpeedSmall"
+            anchors.left: parent.left; anchors.leftMargin: 10
+            anchors.verticalCenter: topRow.verticalCenter
+            visible: !pip.roomy
         }
         Row {
             id: topRow
@@ -192,8 +216,13 @@ Window {
             readonly property real playSize: Math.round(Math.max(46, Math.min(68, pip.width * 0.12)))
             readonly property real skipSize: Math.round(playSize * 0.74)
             anchors.centerIn: parent
-            anchors.verticalCenterOffset: pip.roomy ? -10 : -14
+            anchors.verticalCenterOffset: pip.roomy ? -10 : -6
             spacing: Math.round(playSize * 0.42)
+            // a small PiP shows the volume sign where these are, for a moment
+            opacity: osdTimer.running && !pip.roomy ? 0 : 1
+            scale: osdTimer.running && !pip.roomy ? 0.92 : 1
+            Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
             IconButton { objectName: "pipPrev"; anchors.verticalCenter: parent.verticalCenter; icon: "prev"; onMedia: true; size: 34; iconSize: 14; visible: pip.width >= 460 && player.queueCount > 1; tip: qsTr("Anterior (P)"); onClicked: player.previous() }
             SkipButton { objectName: "pipBack10"; anchors.verticalCenter: parent.verticalCenter; size: centerRow.skipSize; backdrop: out; visible: pip.width >= 300; onClicked: player.skip(-10000) }
             GlassPanel {
@@ -269,24 +298,7 @@ Window {
                 Row {
                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                     spacing: 6
-                    PillButton {
-                        objectName: "pipSpeed"
-                        anchors.verticalCenter: parent.verticalCenter
-                        variant: "glass"; onMedia: true; h: 26; fontSize: 12
-                        text: pip.rateText(player.rate) + "×"
-                        checked: Math.abs(player.rate - 1) > 0.001
-                        onClicked: pip.nextRate()
-                        WheelHandler {
-                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                            property real acc: 0
-                            onWheel: (ev) => {
-                                acc += ev.angleDelta.y
-                                while (Math.abs(acc) >= 120) { pip.rateBy(acc > 0 ? 0.25 : -0.25); acc -= acc > 0 ? 120 : -120 }
-                            }
-                        }
-                        HoverHandler { id: speedHover }
-                        Tip { text: qsTr("Velocidade %1×").arg(pip.rateText(player.rate)); shown: speedHover.hovered }
-                    }
+                    SpeedButton { objectName: "pipSpeed"; anchors.verticalCenter: parent.verticalCenter }
                     // the volume: the icon mutes, the slider shows and sets the level (the wheel moves it)
                     Row {
                         anchors.verticalCenter: parent.verticalCenter
@@ -315,12 +327,13 @@ Window {
     // what the wheel or a key just changed
     Rectangle {
         objectName: "pipOsd"
-        anchors.horizontalCenter: parent.horizontalCenter
-        // above the time line, clear of the title and the buttons at the top
-        y: pip.height - height - (osdTimer.running ? 30 : 20)
+        // in the middle, where the buttons were (they step aside while it shows)
+        anchors.centerIn: parent
+        anchors.verticalCenterOffset: -6
         opacity: osdTimer.running && !pip.roomy ? 1 : 0
+        scale: osdTimer.running && !pip.roomy ? 1 : 0.92
+        Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
         Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-        Behavior on y { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
         width: osdRow.width + 28; height: 34; radius: 17
         color: Qt.rgba(0, 0, 0, 0.62); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12)
         Row {
@@ -331,7 +344,7 @@ Window {
             Text { anchors.verticalCenter: parent.verticalCenter; text: pip.osdText; color: "white"; font.pixelSize: 12; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
-                visible: pip.osdLevel >= 0
+                visible: pip.osdLevel >= 0 && pip.width >= 280
                 width: 54; height: 4; radius: 2; color: Qt.rgba(1, 1, 1, 0.25)
                 Rectangle { height: parent.height; radius: 2; color: theme.accent; width: parent.width * Math.max(0, Math.min(1, pip.osdLevel)) }
             }
@@ -346,7 +359,7 @@ Window {
     Shortcut { sequence: keys.map.mute; onActivated: { player.toggleMute(); pip.osd(pip.volIcon, player.muted ? qsTr("Sem som") : qsTr("Volume %1%").arg(player.volume), player.muted ? 0 : player.volume / 150) } }
     Shortcut { sequence: keys.map.faster; onActivated: pip.rateBy(0.25) }
     Shortcut { sequence: keys.map.slower; onActivated: pip.rateBy(-0.25) }
-    Shortcut { sequence: keys.map.normalSpeed; onActivated: { player.rate = 1; pip.osd("speed", qsTr("Velocidade normal"), -1) } }
+    Shortcut { sequence: keys.map.normalSpeed; onActivated: { player.rate = 1; wheelTimer.restart() } }
     Shortcut { sequence: keys.map.next; onActivated: player.next() }
     Shortcut { sequence: keys.map.prev; onActivated: player.previous() }
     Shortcut { sequence: "Esc"; onActivated: pip.backRequested() }

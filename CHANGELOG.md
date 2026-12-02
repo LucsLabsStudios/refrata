@@ -13,7 +13,8 @@ ship updated components only (libVLC, yt-dlp, python-vlc) after passing the full
   the volume slider moves with it, or a small sign shows it when the window is too small for the
   slider), a mute button, the same frosted-glass buttons as the full player, a speed button (a click steps through
   0.5× to 2×, the wheel over it fine-tunes), previous and next with a queue, the time, and a time
-  line that grows under the mouse and can be dragged. The keys work there too (↑ ↓ M [ ] = N P).
+  line that grows under the mouse and can be dragged. A small PiP keeps a speed button at the top left and shows the volume in
+  the middle for a moment; a test checks that no control overlaps another at any size. The keys work there too (↑ ↓ M [ ] = N P).
   The controls grow with the window. Asked for by viewers.
 
 ## [2.2.0] - 2026-12-01

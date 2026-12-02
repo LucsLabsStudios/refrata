@@ -4309,6 +4309,82 @@ def _find_in(window, name):
 
 
 @scenario(timeout=120)
+def layout_pip_controls_never_overlap():
+    """At every PiP size, from the smallest the window allows to a large one, each control that is
+    on screen sits inside the window and clear of every other one; on a small PiP the speed
+    button is there (top left) and works, and the volume sign takes the middle buttons' place."""
+    from PySide6.QtCore import QPoint, QPointF, QRectF, Qt
+    from PySide6.QtGui import QGuiApplication, QWheelEvent
+    from PySide6.QtTest import QTest
+    e, w = eng(), win()
+    e.openFiles([str(H.fx["video"]), str(H.fx["video2"])])
+    w.setProperty("playerOpen", True)
+    playing_media(video=True)
+    pip = pip_window()
+    H.parts.find("pvPip").clicked.emit()
+    wait(lambda: pip.isVisible(), 3, "PiP open")
+    pump(0.8)
+    names = ["pipSpeedSmall", "pipBack", "pipClose", "pipPrev", "pipBack10", "pipPlay", "pipFwd10", "pipNext",
+             "pipSeek", "pipTime", "pipSpeed", "pipMute", "pipVolume", "pipOsd"]
+
+    def shown(item):
+        o, it = 1.0, item
+        while it is not None:
+            if not it.isVisible():
+                return 0.0
+            o *= it.opacity()
+            it = it.parentItem()
+        return o
+
+    def rect(item):
+        if item.objectName() == "pipSeek":       # its hit area reaches past the line on purpose
+            item = item.parentItem()
+        tl = item.mapToScene(QPointF(0, 0))
+        return QRectF(tl.x(), tl.y(), item.width() * item.scale(), item.height() * item.scale())
+
+    def look(size, osd=False):
+        pip.setWidth(size[0]); pip.setHeight(size[1]); pump(0.6)
+        spot = QPoint(size[0] // 4, size[1] // 2 + 10)
+        QTest.mouseMove(pip, spot); pump(0.5)
+        if osd:
+            ev = QWheelEvent(QPointF(spot), QPointF(pip.mapToGlobal(spot)), QPoint(0, 0), QPoint(0, 120),
+                             Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier, Qt.ScrollPhase.NoScrollPhase, False)
+            QGuiApplication.sendEvent(pip, ev); pump(0.45)
+        on = []
+        for n in names:
+            it = _find_in(pip, n)
+            if it is not None and shown(it) > 0.5:
+                on.append((n, rect(it)))
+        win_r = QRectF(0, 0, pip.width(), pip.height())
+        for n, r in on:
+            check(win_r.contains(r), f"{size[0]}x{size[1]}: {n} inside the window", f"{r} in {win_r}")
+        for i, (a, ra) in enumerate(on):
+            for b, rb in on[i + 1:]:
+                check(not ra.intersects(rb), f"{size[0]}x{size[1]}: {a} and {b} do not overlap", f"{ra} / {rb}")
+        return dict(on)
+
+    for size in ((240, 135), (300, 169), (340, 191), (380, 214), (480, 270), (640, 360)):
+        got = look(size)
+        if size[0] < 380:
+            check("pipSpeedSmall" in got, f"{size[0]}x{size[1]}: a small PiP has its speed button", str(list(got)))
+        else:
+            check("pipSpeed" in got and "pipVolume" in got, f"{size[0]}x{size[1]}: the bottom row is there", str(list(got)))
+    for size in ((240, 135), (320, 180)):
+        got = look(size, osd=True)
+        check("pipOsd" in got and "pipPlay" not in got, f"{size[0]}x{size[1]}: the volume sign takes the middle buttons' place",
+              str(list(got)))
+    pump(1.4)
+    look((300, 169))
+    e.rate = 1
+    _click_on(_find_in(pip, "pipSpeedSmall"), "small PiP speed", pip)
+    check(abs(e.rate - 1.25) < 0.01, "the small PiP's speed button steps the speed", str(e.rate))
+    e.rate = 1
+    from PySide6.QtCore import QMetaObject
+    QMetaObject.invokeMethod(H.parts.qml.rootObjects()[0], "leavePip", Qt_arg_bool(True))
+    wait(lambda: not pip.isVisible(), 3, "back from the PiP")
+
+
+@scenario(timeout=120)
 def feature_pip_controls_wheel_volume_speed_seek_and_tracks():
     """The PiP's own controls, clicked and scrolled for real (a viewer asked for the volume on the
     mouse wheel): the wheel sets the volume anywhere on it and shows it, mute, the volume slider,
