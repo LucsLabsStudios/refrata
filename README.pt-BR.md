@@ -41,23 +41,26 @@ a experiência que se espera de um player hoje.
 - **Fala o seu idioma.** 14 idiomas, trocados na hora.
 - **Testado como produto.** Todo lançamento passa por testes de unidade, uma bateria de ponta a
   ponta que clica pela interface, mais de 100 cenários de robustez (entre eles o ritmo de quadros em
-  4K60), uma conferência de que cada um dos 226 controles da interface é usado por algum teste, e
+  4K60), uma conferência de que cada um dos 239 controles da interface é usado por algum teste, e
   instalações limpas no Ubuntu e no Debian.
 
-## Novidades da 2.0.1
+## Novidades da 2.2
 
-- **O HDR acompanha o Windows na hora.** Ligue ou desligue o "Usar HDR" do Windows com um vídeo
-  tocando, em janela ou em tela cheia, e a imagem acompanha em menos de um segundo, sem reabrir o
-  app. O mesmo vale ao mover a janela para outro monitor. O branco do vídeo HDR segue o branco SDR
-  da área de trabalho.
-- **Cada opção de imagem diz o que está fazendo.** Embaixo de movimento suave, HDR real e RTX
-  Video, os Ajustes e o painel Ajustes do player dizem o que cada um faz no vídeo que está tocando e,
-  quando não faz nada, por quê (o vídeo já é HDR, a tela não tem HDR, o driver recusou).
-- **Legendas por IA cortadas como legendas de verdade:** até duas linhas, de 1 a 5,5 segundos,
-  terminando nas pausas, no tempo de cada palavra. A tradução para o inglês usa o modelo medium do
-  Whisper.
-- **Painéis do player mais claros.** Faixas, Ferramentas e Ajustes organizados em seções com
-  divisórias; o realce de detalhes agora é bem visível.
+- **Histórico.** Tudo o que já tocou, arquivos e links, guardado sem limite até você apagar
+  (**Ctrl+H**, ou o botão novo na barra lateral). Separado por dia, com busca que ignora acentos e
+  maiúsculas, o ponto onde você parou ("Parou em 4:10 de 10:00"), o que foi visto até o fim,
+  quantas vezes tocou e os arquivos movidos ou num disco desconectado. Um clique continua de onde
+  parou. Fica num banco SQLite próprio, no seu computador; nada vai para a internet.
+- **O lugar sobrevive a um travamento.** A posição também é salva a cada 30 segundos durante a
+  reprodução, e não só ao trocar de vídeo ou parar.
+- **Corrigido:** o clique com o botão direito nos cartões de vídeos e músicas voltou a abrir o menu.
+
+## Novidades da 2.1
+
+- **Painel de realces (G):** movimento suave, realce de detalhes e realce de luz juntos, com
+  predefinições para filme, anime e esporte e as suas próprias. **V** liga e desliga o movimento suave.
+- **Movimento suave 2x**, um **selo HDR** ao lado da resolução (verde no HDR real) e o **tamanho da
+  interface** de 70 a 100 % nos Ajustes.
 
 ## Novidades da 2.0
 
@@ -82,6 +85,10 @@ completa está no [histórico de mudanças](CHANGELOG.md).
   <tr>
     <td><img src="site/img/video-adjust.webp" alt="Painel de ajustes de imagem sobre um vídeo"></td>
     <td><img src="site/img/quick-preview.webp" alt="Prévia com a barra de espaço sobre o Explorador do Windows"></td>
+  </tr>
+  <tr>
+    <td><img src="site/img/history.webp" alt="Página Histórico com itens separados por dia e o ponto onde parou"></td>
+    <td><img src="site/img/videos-grid.webp" alt="Grade da biblioteca de vídeos com miniaturas e duração"></td>
   </tr>
 </table>
 

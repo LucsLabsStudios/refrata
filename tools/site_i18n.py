@@ -20,9 +20,9 @@ PIECES = [
     ("<title>Refrata 2.2 · player de vídeo e música para Windows</title>",
      "<title>Refrata 2.2 · video and music player for Windows</title>",
      "<title>Refrata 2.2 · reproductor de vídeo y música para Windows</title>"),
-    ('content="Refrata é um player de vídeo e música para Windows, grátis e de código aberto, com o motor do VLC. A versão 2.1 traz HDR de verdade em telas HDR, HDR10+ cena por cena, movimento suave com realces de detalhe e de luz, legendas por IA feitas no seu computador e RTX Video da NVIDIA."',
-     'content="Refrata is a free, open-source video and music player for Windows, built on the VLC engine. Version 2.1 brings true HDR on HDR screens, scene-by-scene HDR10+, smooth motion with detail and light boost, AI subtitles made on your own computer and NVIDIA RTX Video."',
-     'content="Refrata es un reproductor de vídeo y música para Windows, gratuito y de código abierto, con el motor de VLC. La versión 2.1 trae HDR real en pantallas HDR, HDR10+ escena a escena, movimiento fluido con realce de detalle y de luz, subtítulos con IA hechos en tu propio ordenador y RTX Video de NVIDIA."'),
+    ('content="Refrata é um player de vídeo e música para Windows, grátis e de código aberto, com o motor do VLC. A versão 2.2 traz o Histórico de tudo o que você já assistiu, além de HDR de verdade, movimento suave, legendas por IA feitas no seu computador e RTX Video da NVIDIA."',
+     'content="Refrata is a free, open-source video and music player for Windows, built on the VLC engine. Version 2.2 brings a History of everything you have watched, plus true HDR, smooth motion, AI subtitles made on your own computer and NVIDIA RTX Video."',
+     'content="Refrata es un reproductor de vídeo y música para Windows, gratuito y de código abierto, con el motor de VLC. La versión 2.2 trae el Historial de todo lo que has visto, además de HDR real, movimiento fluido, subtítulos con IA hechos en tu propio ordenador y RTX Video de NVIDIA."'),
     ('content="Refrata · toca tudo que o VLC toca, com outra cara"',
      'content="Refrata · plays everything VLC plays, with a fresh face"',
      'content="Refrata · reproduce todo lo que reproduce VLC, con otra cara"'),
@@ -36,6 +36,7 @@ PIECES = [
     ('<a href="#video">Vídeo</a>', '<a href="#video">Video</a>', '<a href="#video">Vídeo</a>'),
     ('<a href="#ferramentas">Legendas</a>', '<a href="#ferramentas">Subtitles</a>', '<a href="#ferramentas">Subtítulos</a>'),
     ('<a href="#musica">Música</a>', '<a href="#musica">Music</a>', '<a href="#musica">Música</a>'),
+    ('<a href="#historico">Histórico</a>', '<a href="#historico">History</a>', '<a href="#historico">Historial</a>'),
     ('<a href="#recursos">Recursos</a>', '<a href="#recursos">Features</a>', '<a href="#recursos">Funciones</a>'),
     ('<a href="#duvidas">Dúvidas</a>', '<a href="#duvidas">FAQ</a>', '<a href="#duvidas">Preguntas</a>'),
     ('aria-label="Idioma"', 'aria-label="Language"', 'aria-label="Idioma"'),
@@ -69,8 +70,8 @@ PIECES = [
      "<dt>recopilación de datos</dt><dd>0</dd><span>sin anuncios ni cuenta</span>"),
     # picture quality
     ('id="imagem" data-chapter="Imagem"', 'id="imagem" data-chapter="Picture"', 'id="imagem" data-chapter="Imagen"'),
-    ('<p class="eyebrow"><span class="ch-n">01</span>Imagem</p>', '<p class="eyebrow"><span class="ch-n">01</span>Picture</p>',
-     '<p class="eyebrow"><span class="ch-n">01</span>Imagen</p>'),
+    ('<p class="eyebrow">Imagem</p>', '<p class="eyebrow">Picture</p>',
+     '<p class="eyebrow">Imagen</p>'),
     ('<h2>A imagem que o filme foi feito para ter.</h2>',
      '<h2>The picture the film was made to have.</h2>',
      '<h2>La imagen que la película debía tener.</h2>'),
@@ -112,8 +113,8 @@ PIECES = [
      "Da más vida al vídeo normal: sombras y luces más abiertas y una nitidez que se adapta a la imagen, sin halos."),
     # video
     ('id="video" data-chapter="Vídeo"', 'id="video" data-chapter="Video"', 'id="video" data-chapter="Vídeo"'),
-    ('<p class="eyebrow"><span class="ch-n">02</span>Vídeo</p>', '<p class="eyebrow"><span class="ch-n">02</span>Video</p>',
-     '<p class="eyebrow"><span class="ch-n">02</span>Vídeo</p>'),
+    ('<p class="eyebrow">Vídeo</p>', '<p class="eyebrow">Video</p>',
+     '<p class="eyebrow">Vídeo</p>'),
     ('<h2>O filme na tela inteira e os controles só quando você mexe o mouse.</h2>',
      '<h2>The film fills the screen, and the controls show only when you move the mouse.</h2>',
      '<h2>La película a pantalla completa y los controles solo cuando mueves el ratón.</h2>'),
@@ -136,8 +137,8 @@ PIECES = [
      'alt="Picture panel open over the video, with brightness, contrast, saturation, gamma, hue and framing"',
      'alt="Panel Imagen abierto sobre el vídeo, con brillo, contraste, saturación, gamma, tono y encuadre"'),
     # tools
-    ('<p class="eyebrow"><span class="ch-n">03</span>Ferramentas</p>', '<p class="eyebrow"><span class="ch-n">03</span>Tools</p>',
-     '<p class="eyebrow"><span class="ch-n">03</span>Herramientas</p>'),
+    ('<p class="eyebrow">Ferramentas</p>', '<p class="eyebrow">Tools</p>',
+     '<p class="eyebrow">Herramientas</p>'),
     ('id="ferramentas" data-chapter="Legendas"', 'id="ferramentas" data-chapter="Subtitles"', 'id="ferramentas" data-chapter="Subtítulos"'),
     ('<h2>Legendas que se escrevem sozinhas e as ferramentas de quem assiste muito.</h2>',
      '<h2>Subtitles that write themselves, and the tools heavy watchers ask for.</h2>',
@@ -204,8 +205,8 @@ PIECES = [
      'alt="Ventana de vista previa de Refrata flotando con un vídeo, el nombre del archivo y 3 de 4 en la carpeta"'),
     # library
     ('id="biblioteca" data-chapter="Biblioteca"', 'id="biblioteca" data-chapter="Library"', 'id="biblioteca" data-chapter="Biblioteca"'),
-    ('<p class="eyebrow"><span class="ch-n">04</span>Biblioteca</p>', '<p class="eyebrow"><span class="ch-n">04</span>Library</p>',
-     '<p class="eyebrow"><span class="ch-n">04</span>Biblioteca</p>'),
+    ('<p class="eyebrow">Biblioteca</p>', '<p class="eyebrow">Library</p>',
+     '<p class="eyebrow">Biblioteca</p>'),
     ('<h2>Seus vídeos e músicas, organizados sem você mexer em nada.</h2>',
      '<h2>Your videos and music, organized without lifting a finger.</h2>',
      '<h2>Tus vídeos y tu música, ordenados sin que muevas un dedo.</h2>'),
@@ -220,8 +221,8 @@ PIECES = [
      'alt="Cuadrícula de vídeos de la biblioteca con miniaturas y duración"'),
     # features
     ('id="recursos" data-chapter="Recursos"', 'id="recursos" data-chapter="Features"', 'id="recursos" data-chapter="Funciones"'),
-    ('<p class="eyebrow"><span class="ch-n">05</span>Recursos</p>', '<p class="eyebrow"><span class="ch-n">05</span>Features</p>',
-     '<p class="eyebrow"><span class="ch-n">05</span>Funciones</p>'),
+    ('<p class="eyebrow">Recursos</p>', '<p class="eyebrow">Features</p>',
+     '<p class="eyebrow">Funciones</p>'),
     ('<h2>Tudo que um player completo precisa, à mão e sem submenus.</h2>',
      '<h2>Everything a complete player needs, at hand and out of submenus.</h2>',
      '<h2>Todo lo que necesita un reproductor completo, a mano y fuera de submenús.</h2>'),
@@ -263,10 +264,34 @@ PIECES = [
     ("<p>Cada atalho de teclado pode ser trocado em Ajustes: clique na tecla e aperte a nova. Um botão volta tudo ao padrão. Lá também dá para reduzir a interface, de 70% a 100%.</p>",
      "<p>Every keyboard shortcut can be changed in Settings: click the key and press the new one. One button puts everything back. You can also shrink the interface there, from 70% to 100%.</p>",
      "<p>Cada atajo de teclado se puede cambiar en Ajustes: haz clic en la tecla y pulsa la nueva. Un botón lo devuelve todo a lo predeterminado. Ahí también puedes reducir la interfaz, del 70 % al 100 %.</p>"),
-    ("<h3>Histórico que não esquece</h3>", "<h3>A history that never forgets</h3>", "<h3>Un historial que no olvida</h3>"),
-    ("Tudo o que você assiste fica no Histórico, sem limite, com busca e o ponto onde parou. Filmes, podcasts e audiolivros voltam de onde pararam; música curta começa do início.",
-     "Everything you watch stays in History, with no limit, a search and the point where you stopped. Movies, podcasts and audiobooks pick up where they stopped; short songs start from the top.",
-     "Todo lo que ves queda en el Historial, sin límite, con búsqueda y el punto donde paraste. Películas, pódcasts y audiolibros siguen donde pararon; las canciones cortas empiezan desde el principio."),
+    ("<h3>Também no Linux</h3>", "<h3>On Linux too</h3>", "<h3>También en Linux</h3>"),
+    ("Pacotes .deb e .tar.gz para Ubuntu 24.04, Debian 13 e Mint 22, com a mesma biblioteca, o modo música, o Histórico e as teclas de mídia.",
+     ".deb and .tar.gz packages for Ubuntu 24.04, Debian 13 and Mint 22, with the same library, music mode, History and media keys.",
+     "Paquetes .deb y .tar.gz para Ubuntu 24.04, Debian 13 y Mint 22, con la misma biblioteca, el modo música, el Historial y las teclas multimedia."),
+    # history (2.2)
+    ('id="historico" data-chapter="Histórico"', 'id="historico" data-chapter="History"', 'id="historico" data-chapter="Historial"'),
+    ('<p class="eyebrow">Novo na 2.2</p>', '<p class="eyebrow">New in 2.2</p>', '<p class="eyebrow">Nuevo en la 2.2</p>'),
+    ("<h2>Tudo o que você já assistiu, guardado para sempre.</h2>", "<h2>Everything you have ever watched, kept for good.</h2>",
+     "<h2>Todo lo que has visto, guardado para siempre.</h2>"),
+    ("O Histórico (<kbd>Ctrl</kbd>+<kbd>H</kbd>) lembra cada vídeo, música e link que tocou, sem limite. Um clique continua do ponto onde você parou, mesmo num filme de meses atrás.",
+     "History (<kbd>Ctrl</kbd>+<kbd>H</kbd>) remembers every video, song and link that played, with no limit. One click picks up where you stopped, even in a movie from months ago.",
+     "El Historial (<kbd>Ctrl</kbd>+<kbd>H</kbd>) recuerda cada vídeo, canción y enlace que sonó, sin límite. Un clic sigue desde donde paraste, incluso en una película de hace meses."),
+    ("<li>Separado por dia, com busca que ignora acentos e maiúsculas</li>", "<li>Grouped by day, with a search that ignores accents and case</li>",
+     "<li>Separado por día, con una búsqueda que ignora acentos y mayúsculas</li>"),
+    ("<li>Mostra onde você parou, o que viu até o fim e quantas vezes tocou</li>", "<li>Shows where you stopped, what you watched to the end and how many times it played</li>",
+     "<li>Muestra dónde paraste, lo que viste hasta el final y cuántas veces sonó</li>"),
+    ("<li>Avisa quando o arquivo foi movido ou o disco está desconectado</li>", "<li>Tells you when a file was moved or its drive is not connected</li>",
+     "<li>Avisa cuando el archivo se movió o el disco no está conectado</li>"),
+    ("<li>Fica só no seu computador: nada vai para a internet</li>", "<li>Stays on your computer only: nothing goes online</li>",
+     "<li>Se queda solo en tu ordenador: nada sale a internet</li>"),
+    ('alt="Página Histórico do Refrata: itens separados por Hoje e Ontem, com miniaturas, o ponto onde parou e o selo Assistido"',
+     'alt="Refrata History page: entries grouped under Today and Yesterday, with thumbnails, where you stopped and the Watched mark"',
+     'alt="Página Historial de Refrata: elementos agrupados en Hoy y Ayer, con miniaturas, el punto donde paraste y la marca Visto"'),
+    ("<summary>Onde fica guardado o meu histórico?</summary>", "<summary>Where is my history kept?</summary>",
+     "<summary>¿Dónde se guarda mi historial?</summary>"),
+    ("Só no seu computador, num arquivo do próprio Refrata. Nada vai para a internet e ninguém mais vê. No Histórico você remove um item ou apaga tudo de uma vez.",
+     "Only on your computer, in a file of Refrata's own. Nothing goes online and nobody else sees it. In History you can remove one entry or clear everything at once.",
+     "Solo en tu ordenador, en un archivo del propio Refrata. Nada sale a internet y nadie más lo ve. En el Historial puedes quitar un elemento o borrarlo todo de una vez."),
     # music
     ('id="musica" data-chapter="Música"', 'id="musica" data-chapter="Music"', 'id="musica" data-chapter="Música"'),
     ('<p class="eyebrow">Modo música</p>', '<p class="eyebrow">Music mode</p>', '<p class="eyebrow">Modo música</p>'),
@@ -464,8 +489,8 @@ PIECES = [
     ("Não. HDR, movimento suave e legendas por IA funcionam com placas de qualquer marca. Só o RTX Video Super Resolution e o RTX Video HDR pedem uma placa NVIDIA RTX, com a opção correspondente ligada também no NVIDIA App.",
      "No. HDR, smooth motion and AI subtitles work with cards from any brand. Only RTX Video Super Resolution and RTX Video HDR need an NVIDIA RTX card, with the matching option also turned on in the NVIDIA App.",
      "No. El HDR, el movimiento fluido y los subtítulos con IA funcionan con tarjetas de cualquier marca. Solo RTX Video Super Resolution y RTX Video HDR necesitan una tarjeta NVIDIA RTX, con la opción correspondiente activada también en la NVIDIA App."),
-    ("<summary>As novidades da 2.0 funcionam no Linux?</summary>", "<summary>Does what is new in 2.0 work on Linux?</summary>",
-     "<summary>¿Las novedades de la 2.0 funcionan en Linux?</summary>"),
+    ("<summary>Tudo funciona no Linux?</summary>", "<summary>Does everything work on Linux?</summary>",
+     "<summary>¿Todo funciona en Linux?</summary>"),
     ("Quase todas. A saída HDR real, o RTX Video e as legendas por IA são, por enquanto, só do Windows. Movimento suave, HDR convertido para telas comuns, segunda legenda e as ferramentas funcionam nos dois.",
      "Almost all of it. True HDR output, RTX Video and AI subtitles are Windows-only for now. Smooth motion, HDR converted for ordinary screens, the second subtitle and the tools work on both.",
      "Casi todas. La salida HDR real, RTX Video y los subtítulos con IA son, por ahora, solo de Windows. El movimiento fluido, el HDR convertido para pantallas normales, el segundo subtítulo y las herramientas funcionan en los dos."),
@@ -496,7 +521,7 @@ PIECES = [
 ]
 
 # app screenshots (site/img/<name>.webp in Portuguese, site/img/<code>/<name>.webp translated)
-SHOTS = ("home-videos", "videos-grid", "video-player", "video-adjust", "quick-preview", "music-player", "music-library")
+SHOTS = ("history", "home-videos", "videos-grid", "video-player", "video-adjust", "quick-preview", "music-player", "music-library")
 
 # Portuguese words that must not survive in a translated page (visible text only)
 PT_WORDS = re.compile(r"\b(você|não|também|então|vídeos e músicas|arquivo|aperte|baixar|Ajustes|lançamento)\b", re.I)
@@ -523,7 +548,10 @@ def build():
         for shot in SHOTS:
             if not (SITE / "img" / code / f"{shot}.webp").exists():
                 sys.exit(f"{code}: missing screenshot img/{code}/{shot}.webp")
-            page = page.replace(f'src="/img/{shot}.webp"', f'src="/img/{code}/{shot}.webp"')
+            if not (SITE / "img" / code / f"{shot}-800.webp").exists():
+                sys.exit(f"{code}: missing screenshot img/{code}/{shot}-800.webp (the phone size)")
+            for size in ("", "-800"):   # src and srcset
+                page = page.replace(f'/img/{shot}{size}.webp', f'/img/{code}/{shot}{size}.webp')
         visible = re.sub(r"<script.*?</script>|<[^>]+>", " ", page, flags=re.S)
         # "ajustes" is Spanish too ("tus ajustes")
         left = sorted(set(m.group(0).lower() for m in PT_WORDS.finditer(visible)) - ({"ajustes"} if code == "es" else set()))

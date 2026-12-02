@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Refrata 2.2 · player de vídeo e música para Windows</title>
-  <meta name="description" content="Refrata é um player de vídeo e música para Windows, grátis e de código aberto, com o motor do VLC. A versão 2.1 traz HDR de verdade em telas HDR, HDR10+ cena por cena, movimento suave com realces de detalhe e de luz, legendas por IA feitas no seu computador e RTX Video da NVIDIA.">
+  <meta name="description" content="Refrata é um player de vídeo e música para Windows, grátis e de código aberto, com o motor do VLC. A versão 2.2 traz o Histórico de tudo o que você já assistiu, além de HDR de verdade, movimento suave, legendas por IA feitas no seu computador e RTX Video da NVIDIA.">
   <meta name="theme-color" content="#090807">
   <meta property="og:title" content="Refrata · toca tudo que o VLC toca, com outra cara">
   <meta property="og:description" content="Player de vídeo e música para Windows, grátis e de código aberto, feito no Brasil.">
@@ -46,6 +46,7 @@
       <a href="#video">Vídeo</a>
       <a href="#ferramentas">Legendas</a>
       <a href="#musica">Música</a>
+      <a href="#historico">Histórico</a>
       <a href="#recursos">Recursos</a>
       <a href="#duvidas">Dúvidas</a>
     </nav>
@@ -75,7 +76,7 @@
       <div class="hero-pin">
         <div class="hero-film" aria-hidden="true"><div class="hero-light"></div></div>
         <figure class="hero-player">
-          <img src="/img/video-player.webp" alt="Player de vídeo do Refrata: o título do filme em letras grandes e os controles em vidro fosco sobre a imagem" width="1440" height="900">
+          <img src="/img/video-player.webp" srcset="/img/video-player-800.webp 800w, /img/video-player.webp 1440w" sizes="(max-width: 900px) 100vw, 1100px" alt="Player de vídeo do Refrata: o título do filme em letras grandes e os controles em vidro fosco sobre a imagem" width="1440" height="900">
         </figure>
         <div class="hero-copy">
           <p class="eyebrow">Refrata <span data-version>2.2</span> · grátis e de código aberto</p>
@@ -115,7 +116,7 @@
     <!-- ======================================================= 01 picture: one frame, four passes -->
     <section class="chapter" id="imagem" data-chapter="Imagem">
       <header class="ch-head">
-        <p class="eyebrow"><span class="ch-n">01</span>Imagem</p>
+        <p class="eyebrow">Imagem</p>
         <h2>A imagem que o filme foi feito para ter.</h2>
         <p class="lead">O Refrata lê como cada vídeo foi gravado e ajusta a imagem para a sua tela, quadro a
           quadro, na placa de vídeo. Nada para configurar: tudo vem ligado no ponto certo.</p>
@@ -124,9 +125,9 @@
       <div class="reel" data-reel>
         <div class="reel-stage">
           <figure class="frame" data-step="1">
-            <img class="f-sd" src="/img/stage-sd.webp" alt="" width="1600" height="900" loading="lazy">
-            <img class="f-base" src="/img/stage.webp" alt="" width="1600" height="900" loading="lazy">
-            <div class="f-hdr" aria-hidden="true"><img src="/img/stage.webp" alt="" width="1600" height="900" loading="lazy"></div>
+            <img class="f-sd" src="/img/stage-sd.webp" srcset="/img/stage-sd-800.webp 800w, /img/stage-sd.webp 1600w" sizes="(max-width: 900px) 100vw, 1100px" alt="" width="1600" height="900" loading="lazy">
+            <img class="f-base" src="/img/stage.webp" srcset="/img/stage-800.webp 800w, /img/stage.webp 1600w" sizes="(max-width: 900px) 100vw, 1100px" alt="" width="1600" height="900" loading="lazy">
+            <div class="f-hdr" aria-hidden="true"><img src="/img/stage.webp" srcset="/img/stage-800.webp 800w, /img/stage.webp 1600w" sizes="(max-width: 900px) 100vw, 1100px" alt="" width="1600" height="900" loading="lazy"></div>
             <span class="f-handle" aria-hidden="true"></span>
             <input class="f-range" type="range" min="0" max="100" value="50" aria-label="Arraste para comparar a imagem em SDR e em HDR">
             <span class="f-tag left" aria-hidden="true">SDR</span>
@@ -189,7 +190,7 @@
     <!-- ======================================================= 02 video -->
     <section class="chapter split bleed" id="video" data-chapter="Vídeo">
       <div class="split-copy">
-        <p class="eyebrow"><span class="ch-n">02</span>Vídeo</p>
+        <p class="eyebrow">Vídeo</p>
         <h2>O filme na tela inteira e os controles só quando você mexe o mouse.</h2>
         <p class="lead">Parou o mouse, tudo some e sobra o filme. Mexeu, os controles voltam em vidro fosco, sem tapar
           a imagem. A barra de tempo mostra para onde você vai antes do clique.</p>
@@ -202,7 +203,7 @@
         </ul>
       </div>
       <figure class="split-shot reveal-img">
-        <img src="/img/video-adjust.webp" alt="Painel Imagem aberto sobre o vídeo, com brilho, contraste, saturação, gama, matiz e enquadramento" width="1440" height="900" loading="lazy">
+        <img src="/img/video-adjust.webp" srcset="/img/video-adjust-800.webp 800w, /img/video-adjust.webp 1440w" sizes="(max-width: 900px) 100vw, 1100px" alt="Painel Imagem aberto sobre o vídeo, com brilho, contraste, saturação, gama, matiz e enquadramento" width="1440" height="900" loading="lazy">
       </figure>
     </section>
 
@@ -239,7 +240,7 @@
               </div>
               <span class="keycap big press">Espaço</span>
             </div>
-            <img class="quick-card" src="/img/quick-preview.webp" alt="Janela de prévia do Refrata flutuando com um vídeo, o nome do arquivo e 3 de 4 na pasta" width="1280" height="720" loading="lazy">
+            <img class="quick-card" src="/img/quick-preview.webp" srcset="/img/quick-preview-800.webp 800w, /img/quick-preview.webp 1280w" sizes="(max-width: 900px) 100vw, 1100px" alt="Janela de prévia do Refrata flutuando com um vídeo, o nome do arquivo e 3 de 4 na pasta" width="1280" height="720" loading="lazy">
           </figure>
         </div>
 
@@ -294,13 +295,13 @@
     <!-- ======================================================= 03 AI subtitles + tools -->
     <section class="chapter" id="ferramentas" data-chapter="Legendas">
       <header class="ch-head">
-        <p class="eyebrow"><span class="ch-n">03</span>Ferramentas</p>
+        <p class="eyebrow">Ferramentas</p>
         <h2>Legendas que se escrevem sozinhas e as ferramentas de quem assiste muito.</h2>
       </header>
     </section>
 
     <figure class="cinema" data-subs aria-hidden="true">
-      <img src="/img/scene-rain.webp" alt="" width="1600" height="900" loading="lazy">
+      <img src="/img/scene-rain.webp" srcset="/img/scene-rain-800.webp 800w, /img/scene-rain.webp 1600w" sizes="(max-width: 900px) 100vw, 1100px" alt="" width="1600" height="900" loading="lazy">
       <span class="listen"><span class="wave"><i></i><i></i><i></i><i></i><i></i></span>IA ouvindo · no seu computador</span>
       <p class="sub-line">
         <span data-line>— Você ouviu isso?</span>
@@ -347,15 +348,15 @@
     <!-- ======================================================= 04 library + music -->
     <section class="chapter" id="biblioteca" data-chapter="Biblioteca">
       <header class="ch-head">
-        <p class="eyebrow"><span class="ch-n">04</span>Biblioteca</p>
+        <p class="eyebrow">Biblioteca</p>
         <h2>Seus vídeos e músicas, organizados sem você mexer em nada.</h2>
         <p class="lead">Na primeira abertura, o Refrata lê suas pastas de Vídeos e Músicas e monta a biblioteca
           com miniaturas, duração e o que você estava assistindo. Nada é copiado nem enviado para lugar nenhum: ele só lê
           os arquivos onde já estão.</p>
       </header>
       <div class="wall" data-wall>
-        <img src="/img/home-videos.webp" alt="Tela inicial do Refrata com o destaque Assistido recentemente e o miniplayer" width="1440" height="900" loading="lazy">
-        <img src="/img/videos-grid.webp" alt="Grade de vídeos da biblioteca com miniaturas e duração" width="1440" height="900" loading="lazy">
+        <img src="/img/home-videos.webp" srcset="/img/home-videos-800.webp 800w, /img/home-videos.webp 1440w" sizes="(max-width: 900px) 100vw, 1100px" alt="Tela inicial do Refrata com o destaque Assistido recentemente e o miniplayer" width="1440" height="900" loading="lazy">
+        <img src="/img/videos-grid.webp" srcset="/img/videos-grid-800.webp 800w, /img/videos-grid.webp 1440w" sizes="(max-width: 900px) 100vw, 1100px" alt="Grade de vídeos da biblioteca com miniaturas e duração" width="1440" height="900" loading="lazy">
       </div>
     </section>
 
@@ -372,15 +373,34 @@
         </ul>
       </div>
       <figure class="split-shot music-stack">
-        <img class="reveal-img" src="/img/music-player.webp" alt="Player de música do Refrata com a capa do disco, o fundo nas cores dela e o carrossel da fila" width="1440" height="900" loading="lazy">
-        <img class="reveal-img float" src="/img/music-library.webp" alt="Biblioteca de músicas do Refrata com capas, artistas e duração" width="1440" height="900" loading="lazy">
+        <img class="reveal-img" src="/img/music-player.webp" srcset="/img/music-player-800.webp 800w, /img/music-player.webp 1440w" sizes="(max-width: 900px) 100vw, 1100px" alt="Player de música do Refrata com a capa do disco, o fundo nas cores dela e o carrossel da fila" width="1440" height="900" loading="lazy">
+        <img class="reveal-img float" src="/img/music-library.webp" srcset="/img/music-library-800.webp 800w, /img/music-library.webp 1440w" sizes="(max-width: 900px) 100vw, 1100px" alt="Biblioteca de músicas do Refrata com capas, artistas e duração" width="1440" height="900" loading="lazy">
+      </figure>
+    </section>
+
+    <!-- ======================================================= history (2.2) -->
+    <section class="chapter split flip bleed-left" id="historico" data-chapter="Histórico">
+      <div class="split-copy">
+        <p class="eyebrow">Novo na 2.2</p>
+        <h2>Tudo o que você já assistiu, guardado para sempre.</h2>
+        <p class="lead">O Histórico (<kbd>Ctrl</kbd>+<kbd>H</kbd>) lembra cada vídeo, música e link que tocou, sem limite.
+          Um clique continua do ponto onde você parou, mesmo num filme de meses atrás.</p>
+        <ul class="ticks">
+          <li>Separado por dia, com busca que ignora acentos e maiúsculas</li>
+          <li>Mostra onde você parou, o que viu até o fim e quantas vezes tocou</li>
+          <li>Avisa quando o arquivo foi movido ou o disco está desconectado</li>
+          <li>Fica só no seu computador: nada vai para a internet</li>
+        </ul>
+      </div>
+      <figure class="split-shot">
+        <img class="reveal-img" src="/img/history.webp" srcset="/img/history-800.webp 800w, /img/history.webp 1440w" sizes="(max-width: 900px) 100vw, 1100px" alt="Página Histórico do Refrata: itens separados por Hoje e Ontem, com miniaturas, o ponto onde parou e o selo Assistido" width="1440" height="900" loading="lazy">
       </figure>
     </section>
 
     <!-- ======================================================= 05 features: a spec sheet -->
-    <section class="chapter" id="recursos" data-chapter="Recursos">
+    <section class="chapter aside" id="recursos" data-chapter="Recursos">
       <header class="ch-head">
-        <p class="eyebrow"><span class="ch-n">05</span>Recursos</p>
+        <p class="eyebrow">Recursos</p>
         <h2>Tudo que um player completo precisa, à mão e sem submenus.</h2>
       </header>
       <ol class="sheet">
@@ -409,8 +429,8 @@
           <p>Marcas na barra de tempo com o nome de cada capítulo, uma lista para pular direto e os atalhos <kbd>Shift</kbd>+<kbd>N</kbd> e <kbd>Shift</kbd>+<kbd>P</kbd>.</p>
         </li>
         <li>
-          <h3>Histórico que não esquece</h3>
-          <p>Tudo o que você assiste fica no Histórico, sem limite, com busca e o ponto onde parou. Filmes, podcasts e audiolivros voltam de onde pararam; música curta começa do início.</p>
+          <h3>Também no Linux</h3>
+          <p>Pacotes .deb e .tar.gz para Ubuntu 24.04, Debian 13 e Mint 22, com a mesma biblioteca, o modo música, o Histórico e as teclas de mídia.</p>
         </li>
         <li>
           <h3>Teclas de mídia do teclado</h3>
@@ -528,9 +548,14 @@
             Resolution e o RTX Video HDR pedem uma placa NVIDIA RTX, com a opção correspondente ligada também no NVIDIA App.</p>
         </details>
         <details>
-          <summary>As novidades da 2.0 funcionam no Linux?</summary>
+          <summary>Tudo funciona no Linux?</summary>
           <p>Quase todas. A saída HDR real, o RTX Video e as legendas por IA são, por enquanto, só do Windows. Movimento
             suave, HDR convertido para telas comuns, segunda legenda e as ferramentas funcionam nos dois.</p>
+        </details>
+        <details>
+          <summary>Onde fica guardado o meu histórico?</summary>
+          <p>Só no seu computador, num arquivo do próprio Refrata. Nada vai para a internet e ninguém mais vê. No
+            Histórico você remove um item ou apaga tudo de uma vez.</p>
         </details>
         <details>
           <summary>Dá para assistir vídeos do YouTube?</summary>

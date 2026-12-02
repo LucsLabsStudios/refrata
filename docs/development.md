@@ -66,8 +66,8 @@ Any Qt or QML warning fails a test. The robustness suite also fails a scenario t
   player, during a library scan, mid-seek, while streaming.
 - **Stress:** non-stop next/previous, opening files while loading, a 1,000-item queue, a
   2,620-file library, files deleted or renamed in use, memory across 200 track changes.
-- **Corrupt data:** unreadable, empty or mistyped `settings.json`, an invalid library cache,
-  read-only data files.
+- **Corrupt data:** unreadable, empty or mistyped `settings.json`, a damaged `history.db`, an
+  invalid library cache, read-only data files; the process killed mid-play keeps its place.
 - **Formats** generated with libVLC (`tests/formats.py`): MP4, MOV, MKV, OGV, AVI, TS, MPEG-2,
   HEVC, 4K, portrait, MP3, OGG, Opus, M4A, FLAC, 5.1, WAV; SRT, VTT, ASS and Latin-1 subtitles;
   empty, truncated and mislabeled files; accented, Japanese and emoji names; paths over 260
@@ -139,6 +139,16 @@ python tools/release.py --bump
    publishes the GitHub release with the installers, checksums and signatures.
 
 Installed copies then see the update, and the site's download button points to the new version.
+### At night
+
+The batteries drive real windows, the keyboard focus and the GPU, so they cannot run while someone
+uses the PC (and Windows Sandbox has no GPU to measure with). `tools/nightly.py --install`
+registers a Task Scheduler task that runs at 02:30: it waits for 10 minutes without input, stops
+on a locked session or outside 02:00-05:30, and keeps the PC awake. A version that is not on
+GitHub yet, with its notes in `build/notes-<version>.md` and a clean tree, is released through
+`tools/release.py`; otherwise every battery runs and nothing is published. Results are in
+`build/nightly/latest.json` and `build/nightly/<date>.log`.
+
 `--keep-versions` publishes without touching the components; `--skip-build --skip-tests` reuses a
 `dist/` you already tested; `--draft` prepares the release without publishing it.
 

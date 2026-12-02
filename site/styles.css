@@ -58,8 +58,8 @@ h3 { font-size: 18px; letter-spacing: -0.015em; font-weight: 600; }
 p { text-wrap: pretty; }
 .lead { color: var(--dim); font-size: clamp(16px, 1.25vw, 19px); line-height: 1.55; max-width: 34em; margin: 28px 0 0; }
 .eyebrow {
-  margin: 0 0 28px;
-  color: var(--dim); font: 500 12px/1.5 var(--mono); letter-spacing: 0.14em; text-transform: uppercase;
+  margin: 0 0 24px;
+  color: var(--amber); font: 500 15px/1.5 var(--sans); letter-spacing: -0.01em;
 }
 .ch-n {
   display: inline-block; margin-right: 12px; padding: 5px 8px; border-radius: 6px;
@@ -316,6 +316,15 @@ kbd, .keycap {
 .chapter { max-width: var(--max); margin: 0 auto; padding: clamp(120px, 15vw, 216px) var(--gutter) 0; scroll-margin-top: calc(100px - clamp(120px, 15vw, 216px)); }
 .ch-head { max-width: 1000px; }
 .ch-head h2 { max-width: 19ch; }
+/* a heading with its intro: side by side on a wide screen (the intro used to leave half the width empty) */
+@media (min-width: 1024px) {
+  .ch-head:has(> .lead) {
+    max-width: none; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+    column-gap: clamp(48px, 7vw, 128px); align-items: end;
+  }
+  .ch-head:has(> .lead) > .eyebrow { grid-column: 1 / -1; }
+  .ch-head:has(> .lead) > .lead { margin: 0; padding-bottom: 0.35em; max-width: 30em; }
+}
 
 /* reveal: chapter titles rise once; pictures open like an iris. Body text never moves. */
 .js .rv { opacity: 0; transform: translateY(20px); transition: opacity 600ms var(--ease-out), transform 700ms var(--ease-out); transition-delay: calc(var(--i, 0) * 60ms); }
@@ -437,6 +446,17 @@ kbd, .keycap {
 .split-shot { margin: 0; position: relative; }
 .split-shot > img { border-radius: 18px; border: 1px solid var(--line); box-shadow: 0 50px 100px -50px #000; }
 /* the picture runs off the right edge of the page */
+.flip .split-copy { order: 2; }
+.flip { grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr); }
+.bleed-left .split-shot { margin-left: calc(-1 * max(var(--gutter), (100vw - var(--max)) / 2 + var(--gutter))); }
+.bleed-left .split-shot img { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 0; }
+/* features: the heading stays put on the left while the list scrolls by on the right */
+.aside { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 64px; align-items: start; }
+.aside .ch-head { position: sticky; top: 110px; }
+.aside .ch-head h2 { font-size: clamp(34px, 3.8vw, 58px); }
+.aside .sheet { margin-top: 0; }
+.aside .sheet li { grid-template-columns: minmax(0, 1fr); padding: 24px 0; }
+.aside .sheet li p { margin-top: 8px; }
 .bleed .split-shot { margin-right: calc(-1 * max(var(--gutter), (100vw - var(--max)) / 2 + var(--gutter))); }
 .bleed .split-shot > img { border-top-right-radius: 0; border-bottom-right-radius: 0; border-right: 0; }
 .ticks { list-style: none; padding: 0; margin: 32px 0 0; display: grid; gap: 12px; }
@@ -620,13 +640,12 @@ kbd, .keycap {
 /* ------------------------------------------------------------------ 05 features: a spec sheet */
 .sheet { list-style: none; counter-reset: f; margin: 64px 0 0; padding: 0; border-bottom: 1px solid var(--line); }
 .sheet li {
-  counter-increment: f; display: grid; grid-template-columns: 64px minmax(0, 0.8fr) minmax(0, 1.4fr); gap: 0 32px;
+  display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr); gap: 0 32px;
   align-items: baseline; padding: 22px 0; border-top: 1px solid var(--line);
 }
-.sheet li::before { content: counter(f, decimal-leading-zero); font: 500 12px/1 var(--mono); letter-spacing: 0.08em; color: var(--faint); transition: color 200ms ease; }
 .sheet h3 { font-size: clamp(18px, 1.6vw, 22px); font-weight: 500; letter-spacing: -0.02em; }
 .sheet p { margin: 0; }
-@media (hover: hover) and (pointer: fine) { .sheet li:hover::before { color: var(--amber); } }
+@media (hover: hover) and (pointer: fine) { .sheet li { transition: background-color 200ms var(--ease-out); } .sheet li:hover h3 { color: var(--amber); } .sheet h3 { transition: color 200ms ease; } }
 
 /* ------------------------------------------------------------------ updates */
 .steps { list-style: none; padding: 0; margin: 64px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
@@ -728,14 +747,18 @@ kbd, .keycap {
   .facts dl > div:nth-child(n + 3) { margin-top: 32px; border-top: 1px solid var(--line); }
 }
 @media (max-width: 900px) {
-  .split, .download, .faq-wrap { grid-template-columns: minmax(0, 1fr); }
+  .split, .download, .faq-wrap, .aside, .flip { grid-template-columns: minmax(0, 1fr); }
+  .aside .ch-head { position: static; }
+  .aside .sheet { margin-top: 48px; }
+  .flip .split-copy { order: 0; }
+  .bleed-left .split-shot { margin-left: calc(-1 * var(--gutter)); }
   .specs.three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .faq-wrap .ch-head { position: static; }
   .scene { min-height: 0; aspect-ratio: 16 / 11; }
   .link-scene { aspect-ratio: auto; }
   .bleed .split-shot { margin-right: calc(-1 * var(--gutter)); }
-  .sheet li { grid-template-columns: 44px minmax(0, 1fr); }
-  .sheet li p { grid-column: 2; margin-top: 8px; }
+  .sheet li { grid-template-columns: minmax(0, 1fr); }
+  .sheet li p { margin-top: 8px; }
   /* the reel: the frame sticks under the nav and the steps scroll below it */
   .reel { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .reel-stage { top: 67px; z-index: 2; padding: 10px 0 14px; background: linear-gradient(var(--bg) 88%, transparent); }

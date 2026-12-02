@@ -41,21 +41,26 @@ wraps it in the experience people expect from a player today.
 - **Speaks your language.** 14 interface languages, switched live.
 - **Tested like a product.** Every release passes unit tests, an end-to-end suite that clicks
   through the interface, over 100 robustness scenarios (4K60 frame pacing among them), a check that
-  each of the 226 interface controls is used by a test, and clean installs on Ubuntu and Debian.
+  each of the 239 interface controls is used by a test, and clean installs on Ubuntu and Debian.
 
-## New in 2.0.1
+## New in 2.2
 
-- **HDR follows Windows live.** Turn Windows "Use HDR" on or off with a video playing, windowed or
-  full screen, and the picture follows in under a second, without reopening the app. The same
-  happens when the window moves to another monitor. HDR reference white follows the desktop's SDR
-  white.
-- **Every picture option says what it is doing.** Under smooth motion, true HDR and RTX Video,
-  Settings and the player's Adjust panel say what each one does to the video playing, and why not
-  when it does nothing (the video is already HDR, the screen has no HDR, the driver refused).
-- **AI subtitles cut like real subtitles:** up to two lines, 1 to 5.5 seconds, ending at pauses,
-  timed from word timestamps. Translation into English uses the Whisper medium model.
-- **Clearer player panels.** Tracks, Tools and Adjust are laid out in sections with dividers; detail
-  boost is clearly visible now.
+- **History.** Everything ever played, files and links, kept with no limit until you remove it
+  (**Ctrl+H**, or the new button on the side bar). Grouped by day, searchable without caring about
+  accents or case, with where you stopped ("Stopped at 4:10 of 10:00"), what you watched to the
+  end, how many times, and files that were moved or sit on a drive that is not connected. One click
+  picks up where you stopped. It lives in its own SQLite database on your computer; nothing goes
+  online.
+- **Your place survives a crash.** The position is also saved every 30 seconds while playing, not
+  only when you switch or stop.
+- **Fixed:** the right click on video and song cards opens their menu again.
+
+## New in 2.1
+
+- **Enhance panel (G):** smooth motion, detail boost and light boost together, with presets for
+  movies, anime and sports and your own. **V** turns smooth motion on and off.
+- **Smooth motion 2x**, an **HDR badge** next to the resolution (green in real HDR), and
+  **interface size** from 70 to 100 % in Settings.
 
 ## New in 2.0
 
@@ -80,6 +85,10 @@ True HDR output, RTX Video and AI subtitles are Windows-only for now. The full l
   <tr>
     <td><img src="site/img/en/video-adjust.webp" alt="Picture adjustments panel over a playing video"></td>
     <td><img src="site/img/en/quick-preview.webp" alt="Space-bar quick preview over Windows Explorer"></td>
+  </tr>
+  <tr>
+    <td><img src="site/img/en/history.webp" alt="History page with entries grouped by day and where you stopped"></td>
+    <td><img src="site/img/en/videos-grid.webp" alt="Video library grid with thumbnails and durations"></td>
   </tr>
 </table>
 

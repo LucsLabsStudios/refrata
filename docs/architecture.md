@@ -12,7 +12,8 @@ on the GPU.
 | `src/refrata/engine.py` | libVLC playback: queue, tracks, equalizer, picture adjustments, chapters, Chromecast; video frames into `QVideoSink` |
 | `src/refrata/library.py` | Folder scanning, filterable models, thumbnails on a thread with its own libVLC instance |
 | `src/refrata/scrub_thumbs.py` | Timeline hover preview: a second, paused decoder and a progressive storyboard |
-| `src/refrata/settings.py` | Preferences, history and resume positions in `%LOCALAPPDATA%\Refrata` |
+| `src/refrata/settings.py` | Preferences (`settings.json`) in `%LOCALAPPDATA%\Refrata`; the recent-history shelf and resume positions |
+| `src/refrata/history.py` | The watch history in its own SQLite file (`history.db`, WAL): every play, kept with no limit; the History page's paged, searchable list model |
 | `src/refrata/single.py`, `fastlaunch.py` | Single instance over a per-user `QLocalServer`; the fast path hands files over before Qt loads |
 | `src/refrata/updater.py`, `ed25519.py` | Update checks on GitHub Releases, SHA-256 and Ed25519 verification, silent install |
 | `src/refrata/quicklook.py` | Space-bar preview in Explorer (keyboard hook plus Explorer automation) |
@@ -76,5 +77,5 @@ being built.
 ## Data
 
 Settings, history and caches live in `%LOCALAPPDATA%\Refrata` on Windows and `~/Refrata` on
-Linux (`src/refrata/settings.py`). Corrupt or unreadable files are ignored and rebuilt rather than blocking startup. Tests
+Linux (`src/refrata/settings.py`). The history is a SQLite database, `history.db` (`src/refrata/history.py`): one row per file or link, written as it changes (a play, a position saved every 30 s while playing), with `PRAGMA user_version` for later layout changes; a damaged file is set aside as `history.broken-<time>.db` and a new one started. Corrupt or unreadable files are ignored and rebuilt rather than blocking startup. Tests
 point `REFRATA_DATA` at a temporary folder and never touch the user's own data.
