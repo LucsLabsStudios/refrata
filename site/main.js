@@ -169,7 +169,44 @@ if (reel) {
   let step = 0;
 
   // SDR | HDR: a native range input does the dragging, so touch and keyboard work too
-  const setPos = () => frame.style.setProperty("--pos", range.value + "%");
+  // the divider glides to where you point instead of jumping there (a click far away travels
+  // there in a few frames); keyboard steps glide the same way
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  let shown = +range.value, glide = 0, glideLast = 0;
+  const glideStep = (now) => {
+    const dt = Math.min(50, now - glideLast); glideLast = now;
+    const target = +range.value;
+    shown += (target - shown) * (1 - Math.exp(-dt / (frame.classList.contains("dragging") ? 45 : 90)));
+    if (Math.abs(target - shown) < 0.05) shown = target;
+    frame.style.setProperty("--pos", shown.toFixed(2) + "%");
+    if (shown !== target) glide = requestAnimationFrame(glideStep);
+    else { glide = 0; frame.classList.remove("gliding"); }
+  };
+  const setPos = () => {
+    if (calm.matches) { shown = +range.value; frame.style.setProperty("--pos", range.value + "%"); return; }
+    frame.classList.add("gliding");
+    if (!glide) { glideLast = performance.now(); glide = requestAnimationFrame(glideStep); }
+  };
+  // the grip slides along the line to the height of the mouse, and back to the middle when it leaves
+  let gy = 50, gyTarget = 50, gyRaf = 0, gyLast = 0;
+  const gyStep = (now) => {
+    const dt = Math.min(50, now - gyLast); gyLast = now;
+    gy += (gyTarget - gy) * (1 - Math.exp(-dt / 110));
+    if (Math.abs(gyTarget - gy) < 0.05) gy = gyTarget;
+    frame.style.setProperty("--gy", gy.toFixed(2) + "%");
+    gyRaf = gy !== gyTarget ? requestAnimationFrame(gyStep) : 0;
+  };
+  const gyTo = (v) => {
+    gyTarget = v;
+    if (calm.matches) { gy = v; frame.style.setProperty("--gy", v + "%"); return; }
+    if (!gyRaf) { gyLast = performance.now(); gyRaf = requestAnimationFrame(gyStep); }
+  };
+  frame.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse") return;
+    const r = frame.getBoundingClientRect();
+    gyTo(Math.max(14, Math.min(86, ((e.clientY - r.top) / r.height) * 100)));
+  });
+  frame.addEventListener("pointerleave", () => gyTo(50));
   range.addEventListener("input", () => { frame.classList.remove("hint"); setPos(); });
   range.addEventListener("pointerdown", () => { frame.classList.remove("hint"); frame.classList.add("dragging"); });
   addEventListener("pointerup", () => frame.classList.remove("dragging"));
@@ -318,33 +355,38 @@ document.querySelectorAll(".lang-switch a").forEach((a) =>
 );
 
 // ------------------------------------------------------------------ the pointer: a prism, its ray of light, and what the light touches
-// One module, one requestAnimationFrame loop, and it sleeps when nothing moves.
-// - The cursor is drawn by the page so it can change shape: a prism arrow that turns into a play
-//   button over anything you can press. It sits exactly under the mouse in the frame the mouse moved
-//   (no easing on the cursor itself: a cursor that lags reads as broken).
-// - The ray behind it: a tapered ribbon whose head follows the mouse on a soft spring and whose tail
-//   fans out into the page's spectrum as it ages, then fades (about half a second).
-// - What it touches: headings light up where the ray passes, boxes and rows catch it on their surface
-//   and edge, the main buttons lean towards it and spring back.
-// Mouse only. With reduced motion the system cursor (the CSS one, an SVG) stays, and the ray, the
-// leaning and the morph are off; the light on headings and boxes is not motion, so it stays.
+// One module, one requestAnimationFrame loop, asleep whenever everything has come to rest.
+// - The cursor is drawn by the page so it can change shape: a prism arrow (leaning a little into
+//   the movement) that turns into a play button over anything you can press and into a drag handle
+//   over the SDR | HDR divider. It sits exactly under the mouse (a cursor that lags reads as broken).
+// - The ray is a rope of light: its head follows the mouse on a spring and every node follows the
+//   one before it, so a fast flick stretches it into a long curve instead of jumping, and when the
+//   mouse stops it draws back into the head instead of vanishing. The spectrum opens with speed.
+// - What it touches: a light that glides after the mouse warms the headings and the surface and
+//   edges of boxes; the main buttons lean towards it on a spring and swing back when it leaves.
+// Mouse only. With reduced motion the system cursor (an SVG in the CSS) stays and nothing moves;
+// the light on headings and boxes is not motion, so it stays.
 (() => {
   const fine = matchMedia("(hover: hover) and (pointer: fine)");
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const PRESS = "a, button, summary, label, [role='tab'], .scrub-track";
-  const NATIVE = ".f-range, input, textarea, select";
+  const DRAG = ".f-range";
+  const NATIVE = "input:not(.f-range), textarea, select";
   const LIT = ".specs article, .sheet li, .faq details, .dl-help, .steps li, .engine-note, .split-shot, h2";
   const MAGNET = ".btn-main, .pill.light, .pill.big";
-  const LIFE = 560, RING = 650, MAXPTS = 64;
+  const MAX_LEN = 420, KEEP = 700, SAMPLES = 44, RING = 700;
   const BANDS = [["255, 214, 160", -1], ["255, 122, 47", 0], ["224, 57, 140", 1]];
 
   let on = false, motion = false, raf = 0, last = 0;
   let canvas, ctx, w = 0, h = 0, cur;
-  const mouse = { x: -100, y: -100, seen: false, moved: false };
-  const head = { x: -100, y: -100 };
-  let pts = [], rings = [], lit = null, magnet = null;
+  const mouse = { x: -100, y: -100, seen: false };
+  const head = { x: 0, y: 0, vx: 0, vy: 0 };
+  const light = { x: 0, y: 0 };
+  let path = [], shown = 0, energy = 0, tilt = 0, rings = [], lit = null, hovered = null, travelled = 0, onDivider = false;
+  const magnets = new Map();   // element -> spring {x, y, vx, vy}
 
   const wake = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
+  const ease = (dt, tau) => 1 - Math.exp(-dt / tau);
 
   function size() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -353,30 +395,44 @@ document.querySelectorAll(".lang-switch a").forEach((a) =>
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  // Chaikin: one pass turns the polyline into a smooth curve without moving its ends
-  function smooth(a) {
-    if (a.length < 3) return a;
-    const out = [a[0]];
-    for (let i = 0; i < a.length - 1; i++) {
-      const p = a[i], q = a[i + 1];
-      out.push({ x: p.x * 0.75 + q.x * 0.25, y: p.y * 0.75 + q.y * 0.25, t: p.t * 0.75 + q.t * 0.25 },
-               { x: p.x * 0.25 + q.x * 0.75, y: p.y * 0.25 + q.y * 0.75, t: p.t * 0.25 + q.t * 0.75 });
+  // a damped spring, integrated in small steps so a slow frame never makes it explode
+  function spring(s, tx, ty, dt, k, zeta) {
+    const d = 2 * zeta * Math.sqrt(k);
+    for (let t = dt; t > 0; t -= 8) {
+      const step = Math.min(8, t) / 1000;
+      s.vx += ((tx - s.x) * k - s.vx * d) * step;
+      s.vy += ((ty - s.y) * k - s.vy * d) * step;
+      s.x += s.vx * step; s.y += s.vy * step;
     }
-    out.push(a[a.length - 1]);
+    return Math.abs(tx - s.x) + Math.abs(ty - s.y) + Math.abs(s.vx) * 0.01 + Math.abs(s.vy) * 0.01;
+  }
+
+  // SAMPLES points along the path from the cursor back over `len` px (P[0] is the cursor)
+  function along(len) {
+    const out = [{ x: path[path.length - 1].x, y: path[path.length - 1].y }];
+    const stepLen = len / (SAMPLES - 1);
+    let want = stepLen, walked = 0;
+    for (let i = path.length - 1; i > 0 && out.length < SAMPLES; i--) {
+      const a = path[i], b = path[i - 1];
+      const d = Math.hypot(b.x - a.x, b.y - a.y);
+      while (d > 0 && walked + d >= want && out.length < SAMPLES) {
+        const t = (want - walked) / d;
+        out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+        want += stepLen;
+      }
+      walked += d;
+    }
     return out;
   }
 
-  // a ribbon along the points: width and sideways offset per point, filled from tail (clear) to head
-  function ribbon(P, now, width, offset, rgb, alpha) {
-    const n = P.length;
-    if (n < 2) return;
-    const L = [], R = [];
+  // a ribbon along P (P[0] is the head): width and sideways offset by u (0 head .. 1 tail)
+  function ribbon(P, width, offset, rgb, alpha) {
+    const n = P.length, L = [], R = [];
     for (let i = 0; i < n; i++) {
       const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)];
       let dx = b.x - a.x, dy = b.y - a.y;
       const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
-      const age = Math.min(1, (now - P[i].t) / LIFE);
-      const half = width(age) / 2, o = offset(age);
+      const u = i / (n - 1), half = width(u) / 2, o = offset(u);
       L.push(P[i].x - dy * (o + half), P[i].y + dx * (o + half));
       R.push(P[i].x - dy * (o - half), P[i].y + dx * (o - half));
     }
@@ -385,63 +441,86 @@ document.querySelectorAll(".lang-switch a").forEach((a) =>
     for (let i = 2; i < L.length; i += 2) ctx.lineTo(L[i], L[i + 1]);
     for (let i = R.length - 2; i >= 0; i -= 2) ctx.lineTo(R[i], R[i + 1]);
     ctx.closePath();
-    const g = ctx.createLinearGradient(P[0].x, P[0].y, P[n - 1].x, P[n - 1].y);
+    const g = ctx.createLinearGradient(P[n - 1].x, P[n - 1].y, P[0].x, P[0].y);
     g.addColorStop(0, `rgba(${rgb}, 0)`);
-    g.addColorStop(0.55, `rgba(${rgb}, ${alpha * 0.45})`);
+    g.addColorStop(0.5, `rgba(${rgb}, ${alpha * 0.5})`);
     g.addColorStop(1, `rgba(${rgb}, ${alpha})`);
     ctx.fillStyle = g;
     ctx.fill();
   }
 
   function frame(now) {
-    const dt = Math.min(48, now - last); last = now;
+    const dt = Math.min(50, now - last); last = now;
     raf = 0;
     let busy = false;
-    if (motion) {
-      // the head of the ray follows the mouse on a soft spring (organic, never far behind)
-      const k = 1 - Math.exp(-dt / 22);
-      head.x += (mouse.x - head.x) * k; head.y += (mouse.y - head.y) * k;
-      const lastPt = pts[pts.length - 1];
-      if (mouse.seen && (!lastPt || Math.hypot(head.x - lastPt.x, head.y - lastPt.y) > 0.6)) pts.push({ x: head.x, y: head.y, t: now });
-      while (pts.length && now - pts[0].t > LIFE) pts.shift();
-      if (pts.length > MAXPTS) pts = pts.slice(-MAXPTS);
+
+    if (motion && mouse.seen) {
+      // the ray follows the exact path the mouse took (every point the mouse reported between two
+      // frames, not one per frame), so a fast curve stays a curve. Its visible length grows with
+      // speed and, when the mouse stops, eases back into the cursor from the tail.
+      const fdt = Math.max(dt, 1) / 1000;
+      const speed = travelled / fdt; travelled = 0;
+      head.vx += (((mouse.x - head.x) / fdt) - head.vx) * ease(dt, 40);
+      head.x = mouse.x; head.y = mouse.y;
+      // smoothed speed: a frame that happens to get no mouse event does not shrink the ray
+      const target = Math.min(1, speed / 1600);
+      energy += (target - energy) * ease(dt, target > energy ? 60 : 150);
+      const want = energy > 0.025 && !onDivider ? MAX_LEN * Math.min(1, 0.25 + energy * 1.1) : 0;
+      shown += (want - shown) * ease(dt, want > shown ? 90 : 170);
+      const len = shown;
+      // the arrow leans a little into the movement and straightens up again
+      tilt += (Math.max(-14, Math.min(14, head.vx / 90)) - tilt) * ease(dt, 60);
+      if (cur) cur.style.setProperty("--tilt", `${tilt.toFixed(2)}deg`);
       while (rings.length && now - rings[0].t > RING) rings.shift();
 
       ctx.clearRect(0, 0, w, h);
-      ctx.globalCompositeOperation = "lighter";
-      const P = smooth(pts);
-      if (P.length > 1) {
-        ribbon(P, now, (a) => 3 + 12 * (1 - a), () => 0, "255, 176, 96", 0.16);                              // glow
-        for (const [rgb, side] of BANDS)                                                                     // the spectrum, opening with age
-          ribbon(P, now, (a) => 0.4 + 2.8 * Math.pow(1 - a, 1.3), (a) => side * (0.6 + 10 * a * a), rgb, 0.8);
-        ribbon(P, now, (a) => 2.4 * Math.pow(1 - a, 2.2), () => 0, "255, 248, 239", 0.95);                    // white core
+      if (len > 1.5 && path.length > 1) {
+        ctx.globalCompositeOperation = "lighter";
+        const P = along(len);
+        const open = 2 + 12 * energy, glow = 0.6 + 0.4 * energy;          // faster: wider spectrum, brighter ray
+        ribbon(P, (u) => 3 + 13 * (1 - u), () => 0, "255, 176, 96", 0.14 * glow);
+        for (const [rgb, side] of BANDS)
+          ribbon(P, (u) => 0.4 + 2.8 * Math.pow(1 - u, 1.2), (u) => side * (0.3 + u * u * open), rgb, 0.85 * glow);
+        ribbon(P, (u) => 2.6 * Math.pow(1 - u, 1.8), () => 0, "255, 248, 239", 0.95);
       }
       for (const r of rings) {
+        ctx.globalCompositeOperation = "lighter";
         const p = (now - r.t) / RING, e = 1 - Math.pow(1 - p, 4);
-        BANDS.forEach(([rgb], k2) => {
-          ctx.strokeStyle = `rgba(${rgb}, ${0.6 * Math.pow(1 - p, 1.5)})`;
+        BANDS.forEach(([rgb], j) => {
+          ctx.strokeStyle = `rgba(${rgb}, ${0.6 * Math.pow(1 - p, 1.6)})`;
           ctx.lineWidth = 2 * (1 - p) + 0.4;
-          ctx.beginPath(); ctx.arc(r.x, r.y, 6 + e * (22 + k2 * 7), 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(r.x, r.y, 6 + e * (24 + j * 8), 0, Math.PI * 2); ctx.stroke();
         });
         ctx.fillStyle = `rgba(255, 248, 239, ${0.5 * Math.pow(1 - p, 3)})`;
-        ctx.beginPath(); ctx.arc(r.x, r.y, 3 + e * 6, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(r.x, r.y, 3 + e * 7, 0, Math.PI * 2); ctx.fill();
       }
-      busy = pts.length > 1 || rings.length > 0 || Math.hypot(mouse.x - head.x, mouse.y - head.y) > 0.5;
-      if (!busy) ctx.clearRect(0, 0, w, h);
+      busy = len > 0.8 || rings.length > 0 || Math.abs(tilt) > 0.05 || Math.abs(head.vx) > 1;
     }
-    // light on what is under the pointer: its position inside the element, as CSS variables
-    if (mouse.moved) {
-      mouse.moved = false;
-      for (const el of [lit, magnet]) {
-        if (!el) continue;
-        const r = el.getBoundingClientRect();
-        el.style.setProperty("--mx", `${mouse.x - r.left}px`);
-        el.style.setProperty("--my", `${mouse.y - r.top}px`);
-        if (el === magnet && motion) {
-          const dx = mouse.x - (r.left + r.width / 2), dy = mouse.y - (r.top + r.height / 2);
-          el.style.setProperty("--tx", `${(dx / r.width) * 10}px`);
-          el.style.setProperty("--ty", `${(dy / r.height) * 8}px`);
+
+    // the light that touches the page glides after the mouse
+    const lk = motion ? ease(dt, 70) : 1;
+    light.x += (mouse.x - light.x) * lk; light.y += (mouse.y - light.y) * lk;
+    if (lit) {
+      const r = lit.getBoundingClientRect();
+      lit.style.setProperty("--mx", `${(light.x - r.left).toFixed(1)}px`);
+      lit.style.setProperty("--my", `${(light.y - r.top).toFixed(1)}px`);
+      busy = busy || Math.abs(mouse.x - light.x) + Math.abs(mouse.y - light.y) > 0.4;
+    }
+
+    // magnetic buttons: lean towards the mouse, swing back on a spring when it leaves
+    if (motion) {
+      for (const [el, s] of magnets) {
+        let tx = 0, ty = 0;
+        if (el === hovered) {
+          const r = el.getBoundingClientRect();
+          tx = ((mouse.x - (r.left + r.width / 2)) / r.width) * 12;
+          ty = ((mouse.y - (r.top + r.height / 2)) / r.height) * 9;
         }
+        const left = spring(s, tx, ty, dt, 260, 0.55);
+        el.style.setProperty("--tx", `${s.x.toFixed(2)}px`);
+        el.style.setProperty("--ty", `${s.y.toFixed(2)}px`);
+        if (left < 0.05 && el !== hovered) { el.style.removeProperty("--tx"); el.style.removeProperty("--ty"); magnets.delete(el); }
+        else busy = true;
       }
     }
     if (busy) raf = requestAnimationFrame(frame);
@@ -453,23 +532,41 @@ document.querySelectorAll(".lang-switch a").forEach((a) =>
     if (nextLit !== lit) {
       if (lit) lit.classList.remove("is-lit");
       lit = nextLit;
-      if (lit) lit.classList.add("is-lit");
+      if (lit) { lit.classList.add("is-lit"); light.x = mouse.x; light.y = mouse.y; }
     }
-    const nextMag = t && t.closest(MAGNET);
-    if (nextMag !== magnet) {
-      if (magnet) { magnet.style.removeProperty("--tx"); magnet.style.removeProperty("--ty"); }
-      magnet = nextMag;
-    }
+    hovered = t && t.closest(MAGNET);
+    if (hovered && motion && !magnets.has(hovered)) magnets.set(hovered, { x: 0, y: 0, vx: 0, vy: 0 });
     if (cur) {
-      cur.classList.toggle("is-press", !!(t && t.closest(PRESS)));
+      const drag = !!(t && t.closest(DRAG));
+      onDivider = drag;   // the picture being compared stays clean: no ray over it
+      cur.classList.toggle("is-drag", drag);
+      cur.classList.toggle("is-press", !drag && !!(t && t.closest(PRESS)));
       cur.classList.toggle("is-native", !!(t && t.closest(NATIVE)));
     }
   }
 
   function move(e) {
     if (e.pointerType !== "mouse") return;
-    mouse.x = e.clientX; mouse.y = e.clientY; mouse.moved = true;
-    if (!mouse.seen) { mouse.seen = true; head.x = mouse.x; head.y = mouse.y; }
+    if (!mouse.seen) {
+      mouse.seen = true;
+      head.x = light.x = e.clientX; head.y = light.y = e.clientY;
+      path = [{ x: e.clientX, y: e.clientY }];
+    }
+    // every point the mouse reported since the last event (a fast flick sends many per frame)
+    const list = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+    for (const c of (list.length ? list : [e])) {
+      const lastP = path[path.length - 1], d = Math.hypot(c.clientX - lastP.x, c.clientY - lastP.y);
+      if (d < 1.5) continue;
+      path.push({ x: c.clientX, y: c.clientY });
+      travelled += d;
+    }
+    // keep only the last KEEP px of the path
+    let keep = 0;
+    for (let i = path.length - 1; i > 0; i--) {
+      keep += Math.abs(path[i].x - path[i - 1].x) + Math.abs(path[i].y - path[i - 1].y);
+      if (keep > KEEP) { path = path.slice(i - 1); break; }
+    }
+    mouse.x = e.clientX; mouse.y = e.clientY;
     if (cur) { cur.style.transform = `translate3d(${mouse.x}px, ${mouse.y}px, 0)`; cur.classList.remove("is-away"); }
     hover(e.target);
     wake();
@@ -477,11 +574,38 @@ document.querySelectorAll(".lang-switch a").forEach((a) =>
   function down(e) {
     if (e.pointerType !== "mouse" || e.button !== 0) return;
     if (cur) cur.classList.add("is-down");
-    if (motion) { rings.push({ x: e.clientX, y: e.clientY, t: performance.now() }); wake(); }
+    if (motion && !(e.target instanceof Element && e.target.closest(DRAG))) { rings.push({ x: e.clientX, y: e.clientY, t: performance.now() }); wake(); }
   }
   const up = () => cur && cur.classList.remove("is-down");
   const away = (e) => { if (!e.relatedTarget && cur) cur.classList.add("is-away"); };
+  // scrolling moves the page under a still mouse: what is under it changes too
+  const scrolled = () => { if (mouse.seen) { hover(document.elementFromPoint(mouse.x, mouse.y)); wake(); } };
 
+  function style() {
+    motion = on && fine.matches && !still.matches;
+    if (motion && !canvas) {
+      canvas = document.createElement("canvas");
+      canvas.className = "light-trail"; canvas.setAttribute("aria-hidden", "true");
+      ctx = canvas.getContext("2d");
+      cur = document.createElement("div");
+      cur.className = "cur is-away"; cur.setAttribute("aria-hidden", "true");
+      cur.innerHTML = '<img class="cur-arrow" src="/img/cursor.svg" alt="" width="28" height="28">'
+        + '<span class="cur-disc"><i class="cur-ring"></i>'
+        + '<svg class="cur-play" viewBox="0 0 24 24" width="14" height="14"><path d="M8 5.6v12.8c0 .8.9 1.3 1.6.8l9.6-6.4c.6-.4.6-1.2 0-1.6L9.6 4.8C8.9 4.3 8 4.8 8 5.6Z" fill="#fff8ef"/></svg>'
+        + '</span><i class="cur-dot"></i>';
+      document.body.append(canvas, cur);
+      document.documentElement.classList.add("has-cursor");
+      size();
+      addEventListener("resize", size, { passive: true });
+      if (mouse.seen) { cur.style.transform = `translate3d(${mouse.x}px, ${mouse.y}px, 0)`; cur.classList.remove("is-away"); }
+    } else if (!motion && canvas) {
+      canvas.remove(); cur.remove(); canvas = ctx = cur = null; rings = [];
+      document.documentElement.classList.remove("has-cursor");
+      removeEventListener("resize", size);
+      for (const el of magnets.keys()) { el.style.removeProperty("--tx"); el.style.removeProperty("--ty"); }
+      magnets.clear();
+    }
+  }
   function start() {
     if (on) return;
     on = true;
@@ -489,43 +613,22 @@ document.querySelectorAll(".lang-switch a").forEach((a) =>
     addEventListener("pointermove", move, { passive: true });
     addEventListener("pointerdown", down, { passive: true });
     addEventListener("pointerup", up, { passive: true });
+    addEventListener("scroll", scrolled, { passive: true });
     document.addEventListener("pointerout", away, { passive: true });
-    style();
-  }
-  // motion on or off: the drawn cursor and the ray come and go with it
-  function style() {
-    motion = fine.matches && !still.matches;
-    if (motion && !canvas) {
-      canvas = document.createElement("canvas");
-      canvas.className = "light-trail"; canvas.setAttribute("aria-hidden", "true");
-      ctx = canvas.getContext("2d");
-      cur = document.createElement("div");
-      cur.className = "cur is-away"; cur.setAttribute("aria-hidden", "true");
-      cur.innerHTML = '<img class="cur-arrow" src="/img/cursor.svg" alt="" width="28" height="28"><span class="cur-disc"><i class="cur-ring"></i><svg viewBox="0 0 24 24" width="14" height="14"><path d="M8 5.6v12.8c0 .8.9 1.3 1.6.8l9.6-6.4c.6-.4.6-1.2 0-1.6L9.6 4.8C8.9 4.3 8 4.8 8 5.6Z" fill="#fff8ef"/></svg></span>';
-      document.body.append(canvas, cur);
-      document.documentElement.classList.add("has-cursor");
-      size();
-      addEventListener("resize", size, { passive: true });
-    } else if (!motion && canvas) {
-      canvas.remove(); cur.remove(); canvas = ctx = cur = null; pts = []; rings = [];
-      document.documentElement.classList.remove("has-cursor");
-      removeEventListener("resize", size);
-      if (magnet) { magnet.style.removeProperty("--tx"); magnet.style.removeProperty("--ty"); }
-    }
   }
   function stop() {
     if (!on) return;
     on = false;
-    style.call(null); motion = false;
-    if (canvas) { canvas.remove(); cur.remove(); canvas = ctx = cur = null; }
-    document.documentElement.classList.remove("has-cursor", "lit-on");
+    style();
+    document.documentElement.classList.remove("lit-on");
     removeEventListener("pointermove", move); removeEventListener("pointerdown", down); removeEventListener("pointerup", up);
+    removeEventListener("scroll", scrolled);
     document.removeEventListener("pointerout", away);
     hover(null);
   }
-  const decide = () => (fine.matches ? (start(), style()) : stop());
+  const decide = () => { if (fine.matches) start(); else stop(); style(); };
   fine.addEventListener("change", decide);
   still.addEventListener("change", decide);
-  document.addEventListener("visibilitychange", () => { if (document.hidden) { pts = []; rings = []; } });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) rings = []; });
   decide();
 })();

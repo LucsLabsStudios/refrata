@@ -127,10 +127,10 @@ kbd, .keycap {
   display: inline-flex; align-items: center; gap: 8px;
   height: 38px; padding: 0 16px; border-radius: 999px;
   font-size: 14px; font-weight: 600; text-decoration: none;
-  transition: background-color 200ms var(--ease-out), border-color 200ms var(--ease-out), transform 420ms var(--ease-spring), translate 600ms var(--ease-spring);
+  transition: background-color 200ms var(--ease-out), border-color 200ms var(--ease-out), transform 420ms var(--ease-spring);
   translate: var(--tx, 0) var(--ty, 0);
 }
-.pill:active { transform: scale(0.96); transition-duration: 200ms, 200ms, 90ms, 600ms; }
+.pill:active { transform: scale(0.96); transition-duration: 200ms, 200ms, 90ms; }
 .pill.ghost { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); }
 .pill.light { background: var(--ink); color: #0b0908; }
 .pill.big { height: 60px; padding: 0 26px; font-size: 15px; }
@@ -154,7 +154,7 @@ kbd, .keycap {
   display: inline-flex; align-items: center; gap: 14px;
   height: 60px; padding: 0 28px 0 22px; border-radius: 999px;
   text-decoration: none; color: #0b0908; background: var(--ink);
-  transition: transform 420ms var(--ease-spring), translate 600ms var(--ease-spring), background-color 200ms var(--ease-out);
+  transition: transform 420ms var(--ease-spring), background-color 200ms var(--ease-out);
   translate: var(--tx, 0) var(--ty, 0);
 }
 .btn-main::before {
@@ -162,7 +162,7 @@ kbd, .keycap {
   background: var(--spectrum); filter: blur(18px); opacity: 0.35;
   transition: opacity 400ms var(--ease-out), transform 500ms var(--ease-spring);
 }
-.btn-main:active { transform: scale(0.96); transition-duration: 90ms, 600ms, 200ms; }
+.btn-main:active { transform: scale(0.96); transition-duration: 90ms, 200ms; }
 @media (hover: hover) and (pointer: fine) {
   .btn-main:hover { background: #fff; }
   .btn-main:hover::before { opacity: 0.85; transform: translateY(4px); }
@@ -357,20 +357,44 @@ kbd, .keycap {
 /* HDR10+: the picture follows each scene's brightness target */
 .frame[data-step="2"] .f-hdr { filter: brightness(var(--lum, 1)); transition: clip-path 900ms var(--ease-in-out), filter 700ms var(--ease-out); }
 .frame.dragging .f-hdr { transition: none; }
+/* the SDR | HDR divider: a line of light with a glass grip, the two halves pointing apart */
 .f-handle {
-  position: absolute; top: 0; bottom: 0; left: var(--pos); width: 1px; margin-left: -0.5px;
-  background: rgba(255, 255, 255, 0.85); box-shadow: 0 0 18px rgba(255, 255, 255, 0.5);
-  pointer-events: none; transition: opacity 300ms ease;
+  position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; margin-left: -1px; z-index: 3;
+  background: linear-gradient(180deg, transparent, rgba(255, 248, 239, 0.95) 18%, rgba(255, 248, 239, 0.95) 82%, transparent);
+  pointer-events: none; transition: opacity 300ms var(--ease-out);
 }
-.f-handle::after {
-  content: "‹ ›"; position: absolute; top: 50%; left: 50%; width: 48px; height: 48px;
-  transform: translate(-50%, -50%); border-radius: 50%;
-  display: grid; place-items: center; padding-bottom: 3px;
-  font: 600 18px/1 var(--sans); letter-spacing: 0.1em; color: #0b0908;
-  background: var(--ink); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-  transition: transform 160ms var(--ease-out);
+.f-handle::before {
+  content: ""; position: absolute; inset: 0 -6px; filter: blur(8px); opacity: 0.45;
+  background: linear-gradient(180deg, transparent, #ffd29f 25%, #ff7a2f 50%, #e0398c 75%, transparent);
+  transition: opacity 400ms var(--ease-out);
 }
-.frame.dragging .f-handle::after { transform: translate(-50%, -50%) scale(0.92); }
+.f-grip {
+  position: absolute; top: var(--gy, 50%); left: 50%; width: 44px; height: 68px; translate: -50% -50%;
+  display: grid; place-items: center; border-radius: 999px;
+  background: rgba(14, 11, 9, 0.5); backdrop-filter: blur(14px) saturate(1.5); -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  transition: scale 520ms var(--ease-spring);
+}
+.f-grip::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px;
+  background: linear-gradient(180deg, #fff8ef, #ffd29f 30%, #ff7a2f 65%, #e0398c);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0.7; transition: opacity 300ms var(--ease-out);
+}
+.f-grip svg { fill: #fff8ef; overflow: visible; }
+.f-grip path { transition: translate 520ms var(--ease-spring); }
+@media (hover: hover) and (pointer: fine) {
+  .frame:hover .f-grip { scale: 1.06; }
+  .frame:hover .f-grip path.l { translate: -2px 0; }
+  .frame:hover .f-grip path.r { translate: 2px 0; }
+  .frame:hover .f-grip::before, .frame:hover .f-handle::before { opacity: 1; }
+}
+.frame.dragging .f-grip { scale: 0.94; transition-duration: 160ms; }
+.frame.dragging .f-grip path { translate: 0 0; }
+.frame.dragging .f-grip::before, .frame.dragging .f-handle::before { opacity: 1; }
+.frame:has(.f-range:focus-visible) .f-grip { outline: 2px solid var(--amber); outline-offset: 3px; }
+.frame.gliding .f-hdr { transition: none; }
 .f-range { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; -webkit-appearance: none; appearance: none; }
 .frame:has(.f-range:focus-visible) { outline: 2px solid var(--amber); outline-offset: 4px; }
 .f-tag, .hud, .sr-toggle, .f-cap {
@@ -843,12 +867,11 @@ kbd, .keycap {
 
 /* ------------------------------------------------------------------ the drawn cursor (main.js): a prism that becomes a play button */
 .has-cursor, .has-cursor * { cursor: none !important; }
-.has-cursor .f-range, .has-cursor input, .has-cursor textarea, .has-cursor select { cursor: auto !important; }
-.has-cursor .f-range { cursor: ew-resize !important; }
+.has-cursor input:not(.f-range), .has-cursor textarea, .has-cursor select { cursor: auto !important; }
 .cur { position: fixed; left: 0; top: 0; z-index: 70; pointer-events: none; will-change: transform; transition: opacity 200ms var(--ease-out); }
 .cur.is-away, .cur.is-native { opacity: 0; }
 .cur-arrow {
-  position: absolute; left: -4px; top: -3px; width: 28px; height: 28px; max-width: none; transform-origin: 4px 3px;
+  position: absolute; left: -4px; top: -3px; width: 28px; height: 28px; max-width: none; transform-origin: 4px 3px; rotate: var(--tilt, 0deg);
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
   transition: transform 460ms var(--ease-spring), opacity 220ms var(--ease-out);
 }
@@ -860,7 +883,17 @@ kbd, .keycap {
   opacity: 0; scale: 0.35; rotate: -40deg;
   transition: scale 520ms var(--ease-spring), rotate 620ms var(--ease-spring), opacity 200ms var(--ease-out);
 }
-.cur-disc svg { translate: 1px 0; }
+.cur-disc svg { position: absolute; transition: scale 420ms var(--ease-spring), opacity 180ms var(--ease-out); }
+.cur-play { translate: 1px 0; }
+/* over the SDR | HDR divider the grip is the handle; the cursor shrinks to a point of light */
+.cur-dot {
+  position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%;
+  background: #fff8ef; box-shadow: 0 0 0 1.5px rgba(11, 9, 8, 0.7), 0 0 14px 2px rgba(255, 176, 96, 0.55);
+  opacity: 0; scale: 0.2; transition: scale 420ms var(--ease-spring), opacity 180ms var(--ease-out);
+}
+.cur.is-drag .cur-arrow { transform: scale(0.3) rotate(-30deg); opacity: 0; }
+.cur.is-drag .cur-dot { opacity: 1; scale: 1; }
+.cur.is-drag.is-down .cur-dot { scale: 0.7; transition-duration: 120ms, 180ms; }
 .cur-ring {
   position: absolute; inset: 0; border-radius: 50%; padding: 1.5px;
   background: conic-gradient(from 0deg, #ffd29f, #ff7a2f, #e0398c, #ff7a2f, #ffd29f);
