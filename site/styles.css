@@ -43,6 +43,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { scroll-behavior: smooth; overflow-x: clip; scroll-padding-top: 72px; scrollbar-color: #3a3029 var(--bg); scrollbar-width: thin; }
 body {
   margin: 0;

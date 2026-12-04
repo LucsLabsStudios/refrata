@@ -49,6 +49,11 @@ async function latest() {
     if (zip) document.querySelectorAll("[data-portable]").forEach((a) => (a.href = zip.browser_download_url));
     const deb = (rel.assets || []).find((a) => /_amd64\.deb$/i.test(a.name));
     if (deb) document.querySelectorAll("[data-linux]").forEach((a) => (a.href = deb.browser_download_url));
+    const appimage = (rel.assets || []).find((a) => /x86_64\.AppImage$/i.test(a.name));
+    document.querySelectorAll("[data-appimage]").forEach((a) => {
+      if (appimage) a.href = appimage.browser_download_url;
+      else a.hidden = true;                  // a release without one: no button that leads nowhere
+    });
     if (version) {
       document.querySelectorAll("[data-version]").forEach((el) => (el.textContent = version));
       document.querySelectorAll("[data-version-line]").forEach((el) => (el.textContent = t.line(version)));

@@ -9,6 +9,10 @@ ship updated components only (libVLC, yt-dlp, python-vlc) after passing the full
 
 ## [2.2.1] - 2026-12-03
 ### Added
+- Linux AppImage: one file with libVLC and the VLC plugins inside, for Fedora, Arch, openSUSE and
+  other distributions the .deb does not serve (glibc 2.39 or newer). Each release's AppImage is
+  tested in clean Ubuntu 24.04, Fedora 41 and Arch containers, none with VLC installed, and left
+  out of the release if it does not play there.
 - Picture-in-picture: the mouse wheel sets the volume anywhere on the small window (5 % a notch;
   the volume slider moves with it, or a small sign shows it when the window is too small for the
   slider), a mute button, the same frosted-glass buttons as the full player, a speed button (a click steps through
@@ -18,6 +22,7 @@ ship updated components only (libVLC, yt-dlp, python-vlc) after passing the full
   The controls grow with the window. Asked for by viewers.
 
 ### Fixed
+- The .deb now asks for libsqlite3 (the History's database, since 2.2).
 - The player's bottom buttons ran into each other between about 1180 and 1300 px wide, in longer
   languages, and with the queue open: their labels now show only when they fit (measured in the
   language on screen), and a window too narrow even for the icons puts the right-hand buttons on a

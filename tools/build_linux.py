@@ -50,7 +50,7 @@ QT_DROP_PLUGIN_DIRS = {"sqldrivers", "position", "geoservices", "sensors", "webv
 # Qt's X11 (xcb) and Wayland platform plugins load these from the system; a desktop usually has
 # them, a minimal install does not and the app would not open at all (found installing the 1.4.5
 # .deb in clean Ubuntu 24.04 / Debian 13 containers: libxcb-icccm4, libwayland-cursor0 missing)
-DEPENDS = ["libc6 (>= 2.39)", "libvlc5", "vlc-plugin-base", "libegl1", "libgl1", "libfontconfig1", "libdbus-1-3",
+DEPENDS = ["libc6 (>= 2.39)", "libsqlite3-0", "libvlc5", "vlc-plugin-base", "libegl1", "libgl1", "libfontconfig1", "libdbus-1-3",
            "libxkbcommon0", "libxkbcommon-x11-0", "libx11-xcb1", "libxcb-cursor0", "libxcb-icccm4", "libxcb-image0",
            "libxcb-keysyms1", "libxcb-randr0", "libxcb-render-util0", "libxcb-shape0", "libxcb-shm0", "libxcb-sync1",
            "libxcb-util1", "libxcb-xfixes0", "libxcb-xkb1", "libwayland-client0", "libwayland-cursor0", "libwayland-egl1"]
@@ -303,6 +303,28 @@ def main():
         failed = [k for k, ok in results.items() if not ok]
     if failed:
         raise SystemExit(f"[build-linux] the Linux package failed: {', '.join(failed)}")
+    appimage(app)
+
+
+def appimage(app: Path):
+    """The AppImage (tools/build_appimage.py), tested in clean Ubuntu, Fedora and Arch containers.
+    Extra: when it fails it is left out and the release goes out with the .deb and the .tar.gz."""
+    import build_appimage
+    stale = OUT / f"Refrata-{__version__}-x86_64.AppImage"
+    if stale.exists():
+        stale.unlink()                      # a failed build must not leave an older, untested file
+    if not docker_ok():
+        log("docker not available: no AppImage (it is only kept after its container tests)")
+        return
+    try:
+        img = build_appimage.build(app)
+        if not build_appimage.test(img):
+            img.unlink()
+            log("the AppImage failed in a clean container: left out of this release")
+    except Exception as exc:   # noqa: BLE001 (an extra: never the reason the Linux packages fail)
+        log(f"the AppImage could not be built: {exc}")
+        if stale.exists():
+            stale.unlink()
 
 
 if __name__ == "__main__":

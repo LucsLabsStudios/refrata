@@ -241,7 +241,16 @@ def linux_package(v: str) -> list[Path] | None:
     if code != 0:
         return None
     out = [DIST / "linux" / f"refrata_{v}_amd64.deb", DIST / "linux" / f"Refrata-{v}-linux-x86_64.tar.gz"]
-    return out if all(f.exists() for f in out) else None
+    if not all(f.exists() for f in out):
+        return None
+    # the AppImage is an extra: there only when it passed its clean-container tests
+    img = DIST / "linux" / f"Refrata-{v}-x86_64.AppImage"
+    if img.exists():
+        out.append(img)
+        print("== Linux: AppImage testado em Ubuntu, Fedora e Arch, entra no lançamento", flush=True)
+    else:
+        print("== Linux: sem AppImage neste lançamento (veja o log do Linux)", flush=True)
+    return out
 
 
 # ------------------------------------------------------------------ main

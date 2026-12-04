@@ -102,6 +102,7 @@ True HDR output, RTX Video and AI subtitles are Windows-only for now. The full l
 | Windows 10/11 (x64) | `Refrata-<version>-portable.zip` | Unzip and run `Refrata.exe`. Leaves Windows untouched; **Settings › Quick open › Make default** registers it on demand. |
 | Ubuntu 24.04, Debian 13, Linux Mint 22+ | `refrata_<version>_amd64.deb` | `sudo apt install ./refrata_<version>_amd64.deb`. Uses the distribution's VLC, integrates with the app menu, **Open with** and MPRIS media controls. |
 | Linux (x86-64) | `Refrata-<version>-linux-x86_64.tar.gz` | Extract and run. |
+| Linux (x86-64) | `Refrata-<version>-x86_64.AppImage` | One file, libVLC inside: make it executable and run it, nothing to install. Tested on clean Ubuntu 24.04, Fedora 41 and Arch; needs glibc 2.39 or newer. |
 
 Get them from **[refrata.vercel.app](https://refrata.vercel.app)** or the
 [latest release](https://github.com/LucsLabsStudios/refrata/releases/latest). Each file is
@@ -125,7 +126,7 @@ published with its `.sha256` checksum and `.sig` signature.
 | **Library** | Scans your video and music folders, thumbnails, durations and tags, search and sort |
 | **Network** | YouTube, Vimeo and other sites through yt-dlp, HTTP/HLS/RTSP/RTMP/SMB streams, Chromecast casting |
 | **Windows** | Space-bar preview in Explorer and on the desktop, tray mode and start with Windows, picture-in-picture, always on top, keyboard media keys and the Windows media overlay |
-| **Linux** | `.deb` and `.tar.gz` packages, MPRIS media keys and desktop media widgets, **Open with**, start with the session |
+| **Linux** | `.deb`, `.tar.gz` and AppImage packages, MPRIS media keys and desktop media widgets, **Open with**, start with the session |
 | **Playlists** | M3U/M3U8, PLS, XSPF |
 | **Languages** | English, Portuguese, Spanish, French, German, Italian, Russian, Polish, Turkish, Indonesian, Hindi, Simplified Chinese, Japanese, Korean |
 

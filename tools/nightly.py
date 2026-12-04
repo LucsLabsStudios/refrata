@@ -131,9 +131,16 @@ def run_night(dry: bool) -> int:
         # the task fired late (the PC was off at 02:30 and Windows caught up in the morning): never by day
         return finish("skipped: outside the night window", "Refrata: testes noturnos não rodaram",
                       "O PC estava desligado no horário. Tento de novo na próxima noite.", 5)
-    # wait for the PC to be left alone
+    # wait for the PC to be left alone; every 5 minutes the log says how long it has been idle, so a
+    # night skipped as "in use" shows whether a person or a program kept it busy (on 2026-12-03 the
+    # whole 02:30-05:30 window went by without 10 idle minutes)
+    last_note = 0.0
     while idle_seconds() < IDLE_MIN * 60:
         now = datetime.now()
+        if time.time() - last_note >= 300:
+            last_note = time.time()
+            with open(log_path, "a", encoding="utf8") as f:
+                f.write(f"[nightly] {now:%H:%M}: idle {idle_seconds():.0f} s, waiting for {IDLE_MIN * 60} s\n")
         if (now.hour, now.minute) >= GIVE_UP and now.hour < 12:
             return finish("skipped: the PC was in use", "Refrata: testes noturnos adiados",
                           "O PC estava em uso. Tento de novo na próxima noite.", 3)

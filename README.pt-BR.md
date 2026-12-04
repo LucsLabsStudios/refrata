@@ -102,6 +102,7 @@ completa está no [histórico de mudanças](CHANGELOG.md).
 | Windows 10/11 (x64) | `Refrata-<versão>-portable.zip` | Descompacte e rode o `Refrata.exe`. Não mexe no Windows; **Ajustes › Abertura rápida › Tornar padrão** registra a cópia quando você quiser. |
 | Ubuntu 24.04, Debian 13, Linux Mint 22+ | `refrata_<versão>_amd64.deb` | `sudo apt install ./refrata_<versão>_amd64.deb`. Usa o VLC da distribuição, aparece no menu de aplicativos e no **Abrir com**, e funciona com os controles de mídia (MPRIS). |
 | Linux (x86-64) | `Refrata-<versão>-linux-x86_64.tar.gz` | Descompacte e rode. |
+| Linux (x86-64) | `Refrata-<versão>-x86_64.AppImage` | Um arquivo só, com o libVLC dentro: torne executável e rode, sem instalar nada. Testado em Ubuntu 24.04, Fedora 41 e Arch limpos; precisa de glibc 2.39 ou mais nova. |
 
 Baixe em **[refrata.vercel.app](https://refrata.vercel.app)** ou no
 [último lançamento](https://github.com/LucsLabsStudios/refrata/releases/latest). Cada arquivo sai
@@ -126,7 +127,7 @@ com o seu `.sha256` e a sua assinatura `.sig`.
 | **Biblioteca** | Varredura das pastas de vídeos e músicas, miniaturas, duração e tags, busca e ordenação |
 | **Rede** | YouTube, Vimeo e outros sites pelo yt-dlp, streams HTTP/HLS/RTSP/RTMP/SMB, transmissão para Chromecast |
 | **Windows** | Prévia com Espaço no Explorer e na área de trabalho, bandeja e iniciar com o Windows, picture-in-picture, sempre no topo, teclas de mídia e painel de mídia do Windows |
-| **Linux** | Pacotes `.deb` e `.tar.gz`, teclas e widgets de mídia (MPRIS), **Abrir com**, iniciar com a sessão |
+| **Linux** | Pacotes `.deb`, `.tar.gz` e AppImage, teclas e widgets de mídia (MPRIS), **Abrir com**, iniciar com a sessão |
 | **Playlists** | M3U/M3U8, PLS, XSPF |
 | **Idiomas** | Português, inglês, espanhol, francês, alemão, italiano, russo, polonês, turco, indonésio, hindi, chinês simplificado, japonês, coreano |
 
