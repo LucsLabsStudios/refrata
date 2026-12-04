@@ -37,7 +37,10 @@ SKIP_PLUGIN_DIRS = {"gui", "lua", "visualization", "services_discovery", "contro
 CARRY = ["libglib-2.0.so.0", "libgthread-2.0.so.0", "libgobject-2.0.so.0", "libpcre2-8.so.0",
          "libxcb-cursor.so.0", "libxcb-icccm.so.4", "libxcb-image.so.0", "libxcb-keysyms.so.1",
          "libxcb-render-util.so.0", "libxcb-util.so.1", "libxcb-xkb.so.1", "libxkbcommon.so.0",
-         "libxkbcommon-x11.so.0"]
+         "libxkbcommon-x11.so.0",
+         # Python's own XML parser: Ubuntu's security update made libpython need expat 2.7
+         # (XML_SetHashSalt16Bytes); Fedora 41's older one failed to start it (night of 2026-12-04)
+         "libexpat.so.1"]
 # libraries every desktop distribution has and that must come from the system (the AppImage
 # exclude list, in prefixes): never carried. Anything else a file in the AppImage loads from the
 # system is carried (carry_system_deps).
@@ -47,7 +50,7 @@ SYSTEM_PREFIXES = ("ld-linux", "libc.so", "libm.so", "libdl.so", "libpthread.so"
                    "libxcb-sync", "libxcb-xfixes", "libxcb-randr", "libxcb-shape", "libxcb-shm", "libxcb-render.so",
                    "libXau", "libXdmcp", "libXext", "libXfixes", "libXrender", "libXi", "libXrandr", "libXcursor",
                    "libXinerama", "libXcomposite", "libXdamage", "libXxf86vm", "libwayland", "libfontconfig",
-                   "libfreetype", "libharfbuzz", "libasound", "libpulse", "libdbus-1", "libz.so", "libexpat",
+                   "libfreetype", "libharfbuzz", "libasound", "libpulse", "libdbus-1", "libz.so",
                    "libuuid", "libudev", "libsystemd", "libcap.so", "liblzma",
                    "libzstd", "liblz4", "libbz2", "libselinux", "libmount", "libblkid", "libffi", "libcom_err",
                    "libkrb5", "libk5crypto", "libgssapi_krb5", "libkeyutils", "libpng16", "libbrotli")

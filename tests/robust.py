@@ -2517,8 +2517,14 @@ def feature_subtitles_from_speech_while_switching():
     e.openFiles([speech, str(H.fx["video"])])
     playing_media(video=True)
     win().setProperty("playerOpen", True)
+    # repeat-one while waiting: on a loaded PC (the night gate, 2026-12-04) the short speech clip
+    # ended before its first subtitles and the queue moved on to the video, which has no speech
+    while e.repeat != 2:
+        e.cycleRepeat()
     H.parts.settings.aiSubs = True
     wait(lambda: t.property("cuesName") == "ai" and t.property("cues"), 120, "the first subtitles from speech")
+    while e.repeat != 0:
+        e.cycleRepeat()
     worst, last = 0.0, time.perf_counter()
     for i in range(8):
         if i % 4 == 3:
@@ -4292,7 +4298,8 @@ def _click_on(item, what="", window=None):
     from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest
     check(item is not None, f"{what or 'the control'} exists")
-    check(item.isVisible() and item.opacity() > 0.5, f"{what or item.objectName()} is on screen before the click")
+    # the controls fade in: under load (the night gate, 2026-12-04) 0.35 s was not always enough
+    wait(lambda: item.isVisible() and item.opacity() > 0.5, 2, f"{what or item.objectName()} is on screen before the click")
     win_ = window or win()
     pos = _item_center(item)
     check(0 <= pos.x() < win_.width() and 0 <= pos.y() < win_.height(), f"{what or item.objectName()} is inside its window",
@@ -5511,11 +5518,12 @@ def layout_nothing_overlaps_at_any_size():
     the player (controls and each panel) and music mode: no button, chip, slider or text sits on
     top of another one."""
     from PySide6.QtQml import QQmlComponent
+    from refrata.vlcpath import ui_dir
     # the detector itself: two buttons laid on each other must be reported
     comp = QQmlComponent(H.parts.qml)
     comp.setData(b'import QtQuick\nItem { x: 300; y: 300; width: 200; height: 60\n'
                  b' PillButton { text: "probe one"; x: 0 }\n PillButton { text: "probe two"; x: 40 } }',
-                 Path(__file__).resolve().parents[1].joinpath("src/refrata/ui/probe.qml").as_uri())
+                 (ui_dir() / "probe.qml").as_uri())   # the app's own ui folder (packaged: _internal/ui)
     probe = comp.create()
     check(probe is not None, "the probe builds", str(comp.errorString()))
     probe.setParentItem(win().contentItem())
