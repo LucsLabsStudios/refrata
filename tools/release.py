@@ -224,6 +224,20 @@ def linux_package(v: str) -> list[Path] | None:
         return []
     drive, rest = str(ROOT)[0].lower(), str(ROOT)[2:].replace("\\", "/")
     root = f"/mnt/{drive}{rest}"
+    # After a long uptime WSL's view of the Windows drives can break ("Input/output error", seen on
+    # 2026-12-03 after 23 h): mount that drive again, which leaves WSL, Docker and the CI runners in
+    # it running (a `wsl --shutdown` would stop them)
+    def sees_repo():
+        return subprocess.run(["wsl", "-d", WSL_DISTRO, "--cd", "/", "--", "test", "-f", f"{root}/tools/release.py"],
+                              capture_output=True).returncode == 0
+    if not sees_repo():
+        print(f"\n== Linux: o WSL não enxerga /mnt/{drive}; montando de novo", flush=True)
+        for cmd in (["umount", "-l", f"/mnt/{drive}"],
+                    ["mount", "-t", "drvfs", f"{drive.upper()}:", f"/mnt/{drive}", "-o", "metadata,uid=1000,gid=1000"]):
+            subprocess.run(["wsl", "-d", WSL_DISTRO, "-u", "root", "--cd", "/", "--", *cmd], capture_output=True)
+        if not sees_repo():
+            print("== Linux: o WSL continua sem acesso ao projeto", flush=True)
+            return None
     script = (f'cd "{root}" && grep -vi "^winrt" requirements.txt > /tmp/refrata-req.txt && '
               f'~/refrata-venv/bin/pip install -q -r /tmp/refrata-req.txt pyinstaller && '
               f'~/refrata-venv/bin/python tools/build_linux.py --test')
