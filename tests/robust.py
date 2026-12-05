@@ -5461,6 +5461,19 @@ def _overlapping(root_item, where, win_=None):
     return out
 
 
+def _overlaps_settled(root, tag, tries=6):
+    """_overlapping once the screen has settled: a page or panel still crossfading shows two
+    layouts at once (the night gate of 2026-12-05, on a loaded PC, saw Settings over Streams and the
+    player's controls over Home). A real overlap stays; one from a transition is gone within ~3 s."""
+    found = _overlapping(root, tag)
+    for _ in range(tries):
+        if not found:
+            break
+        pump(0.5)
+        found = _overlapping(root, tag)
+    return found
+
+
 def _overlap_tour(sizes, label):
     """Every page, the player with its controls and each of its panels, and music mode, at each size."""
     e, w = eng(), win()
@@ -5476,7 +5489,7 @@ def _overlap_tour(sizes, label):
         for page in range(7):
             w.setProperty("page", page)
             pump(0.4)
-            problems += _overlapping(w.contentItem(), f"{tag}/page{page}")
+            problems += _overlaps_settled(w.contentItem(), f"{tag}/page{page}")
         w.setProperty("page", 5)
         sp = H.parts.find("settingsPage")
         tabs = sp.property("tabs")
@@ -5487,7 +5500,7 @@ def _overlap_tour(sizes, label):
             for y in range(0, int(sp.property("contentHeight")), 450):
                 sp.setProperty("contentY", y)
                 pump(0.15)
-                problems += _overlapping(w.contentItem(), f"{tag}/settings:{tab}@{y}")
+                problems += _overlaps_settled(w.contentItem(), f"{tag}/settings:{tab}@{y}")
         sp.setProperty("contentY", 0)
         w.setProperty("playerOpen", True)
         pump(0.7)
@@ -5495,7 +5508,7 @@ def _overlap_tour(sizes, label):
             pv.setProperty("panel", panel)
             pv.setProperty("controlsVisible", True)
             pump(0.4)
-            problems += _overlapping(w.contentItem(), f"{tag}/player:{panel or 'controls'}")
+            problems += _overlaps_settled(w.contentItem(), f"{tag}/player:{panel or 'controls'}")
         pv.setProperty("panel", "")
     # music mode at each size
     e.openFiles([str(H.fx["tone_long"]), str(H.fx["tone_a"])])
@@ -5504,7 +5517,7 @@ def _overlap_tour(sizes, label):
     for (W, Hh) in sizes:
         w.setWidth(W); w.setHeight(Hh)
         pump(0.7)
-        problems += _overlapping(w.contentItem(), f"{label}{W}x{Hh}/music")
+        problems += _overlaps_settled(w.contentItem(), f"{label}{W}x{Hh}/music")
     w.setProperty("playerOpen", False)
     return problems
 

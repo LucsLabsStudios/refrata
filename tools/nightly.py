@@ -101,6 +101,8 @@ def check() -> int:
         return 1
     ok = release.run_tests(sandbox=False, source_checks=checks)
     lin = linux.result()
+    if lin:
+        release.linux_appimage(v)       # after the Windows batteries, as the release does
     return 0 if ok and lin is not None else 1
 
 

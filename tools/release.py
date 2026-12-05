@@ -240,7 +240,7 @@ def linux_package(v: str) -> list[Path] | None:
             return None
     script = (f'cd "{root}" && grep -vi "^winrt" requirements.txt > /tmp/refrata-req.txt && '
               f'~/refrata-venv/bin/pip install -q -r /tmp/refrata-req.txt pyinstaller && '
-              f'~/refrata-venv/bin/python tools/build_linux.py --test')
+              f'~/refrata-venv/bin/python tools/build_linux.py --test --no-appimage')
     # runs while Windows builds and tests (see main): its output goes to a log, the summary at the end
     log = ROOT / "build" / "linux-release.log"
     log.parent.mkdir(exist_ok=True)
@@ -257,14 +257,28 @@ def linux_package(v: str) -> list[Path] | None:
     out = [DIST / "linux" / f"refrata_{v}_amd64.deb", DIST / "linux" / f"Refrata-{v}-linux-x86_64.tar.gz"]
     if not all(f.exists() for f in out):
         return None
-    # the AppImage is an extra: there only when it passed its clean-container tests
+    return out
+
+
+def linux_appimage(v: str) -> list[Path]:
+    """The AppImage, built and tested in three clean containers once the Windows batteries are done:
+    run alongside them (nights of 2026-12-04 and 05) its containers took the CPU and the timed
+    Windows tests failed. An extra: [] when it fails, and the release goes out without it."""
+    root = f"/mnt/{str(ROOT)[0].lower()}{str(ROOT)[2:].replace(chr(92), '/')}"
+    log = ROOT / "build" / "linux-appimage.log"
+    t0 = time.time()
+    with open(log, "w", encoding="utf8", errors="replace") as out:
+        subprocess.run(["wsl", "-d", WSL_DISTRO, "--", "bash", "-lc",
+                        f'cd "{root}" && ~/refrata-venv/bin/python tools/build_linux.py --appimage-only'],
+                       stdout=out, stderr=subprocess.STDOUT)
+    lines = [ln for ln in log.read_text(encoding="utf8", errors="replace").splitlines() if ln.startswith(("[appimage]", "[build-linux]"))]
+    print(f"\n== Linux: AppImage ({time.time() - t0:.0f}s; log: {log})\n" + "\n".join(lines[-8:]), flush=True)
     img = DIST / "linux" / f"Refrata-{v}-x86_64.AppImage"
     if img.exists():
-        out.append(img)
         print("== Linux: AppImage testado em Ubuntu, Fedora e Arch, entra no lançamento", flush=True)
-    else:
-        print("== Linux: sem AppImage neste lançamento (veja o log do Linux)", flush=True)
-    return out
+        return [img]
+    print("== Linux: sem AppImage neste lançamento (veja o log acima)", flush=True)
+    return []
 
 
 # ------------------------------------------------------------------ main
@@ -330,6 +344,8 @@ def main():
         if args.bump:
             run("git", "checkout", "--", INIT)
         sys.exit("\nO pacote Linux falhou nos testes: NADA foi publicado. Use --no-linux para sair só no Windows.")
+    if linux:
+        linux += linux_appimage(v)
 
     setup = DIST / f"Refrata-Setup-{v}.exe"
     portable = DIST / f"Refrata-{v}-portable.zip"

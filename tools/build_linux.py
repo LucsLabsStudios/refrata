@@ -281,7 +281,10 @@ def test_clean(pkg: Path, image: str) -> bool:
 
 def main():
     if not sys.platform.startswith("linux"):
-        raise SystemExit("run on Linux (or WSL): python3 tools/build_linux.py [--test]")
+        raise SystemExit("run on Linux (or WSL): python3 tools/build_linux.py [--test] [--no-appimage | --appimage-only]")
+    if "--appimage-only" in sys.argv:       # the app folder built before: only the AppImage now
+        appimage(WORK / "dist" / "refrata")
+        return
     app = pyinstaller()
     pkg = deb(app)
     archive = targz(app)
@@ -303,6 +306,11 @@ def main():
         failed = [k for k, ok in results.items() if not ok]
     if failed:
         raise SystemExit(f"[build-linux] the Linux package failed: {', '.join(failed)}")
+    if "--no-appimage" in sys.argv:         # tools/release.py makes it after the Windows batteries
+        stale = OUT / f"Refrata-{__version__}-x86_64.AppImage"
+        if stale.exists():
+            stale.unlink()
+        return
     appimage(app)
 
 
