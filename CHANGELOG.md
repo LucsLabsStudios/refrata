@@ -22,6 +22,9 @@ ship updated components only (libVLC, yt-dlp, python-vlc) after passing the full
   The controls grow with the window. Asked for by viewers.
 
 ### Fixed
+- The app could freeze for good when Pause or Play was pressed at the very moment it was
+  switching to another file (found by the random-use test): those buttons no longer wait on the
+  player while it changes file, and the pause is applied as the new file starts.
 - The .deb now asks for libsqlite3 (the History's database, since 2.2).
 - The player's bottom buttons ran into each other between about 1180 and 1300 px wide, in longer
   languages, and with the queue open: their labels now show only when they fit (measured in the

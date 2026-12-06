@@ -2036,6 +2036,8 @@ class Engine(QObject):
         self._switching = max(0, self._switching - 1)
         if not self._switching and abs(self._mp.get_rate() - self._rate) > 0.001:
             self._mp.set_rate(self._rate)   # changed while the switch ran (_set_rate)
+        if not self._switching and not self._want_pause_at and self._mp.get_state() == vlc.State.Paused:
+            self._mp.set_pause(0)   # the worker paused it, then Play was pressed before it finished
 
     def _halt(self, mp=None):
         """stop(). libVLC lets go of an item paused less than a second ago only once that second is
@@ -2149,6 +2151,12 @@ class Engine(QObject):
             return
         self._want_pause_at = 0.0
         self._pause_early = False
+        if self._switching:
+            # the switch worker holds libVLC's player lock (set_media) and plays the item itself;
+            # a pause it already applied is taken back in _on_switch_done
+            if self._state == "paused":
+                self._expect("playing")
+            return
         self._mp.set_pause(0) if self._state == "paused" else self._mp.play()
         if self._state == "paused":
             self._expect("playing")
@@ -2161,8 +2169,15 @@ class Engine(QObject):
         # pause while it opens, and the item played until the retry 0.4 s later. _tick pauses it
         # the moment it starts instead.
         self._pause_early = self._switching > 0 or self._state != "playing"
-        self._mp.set_pause(1)
         self._want_pause_at = time.time()
+        if self._switching:
+            # never on libVLC's player while the switch worker is in set_media: set_pause waits for
+            # its lock, and the UI froze for good (monkey test, night gate of 2026-12-06). The worker
+            # pauses the item as it starts, or _tick does (_pause_early).
+            if self._state == "playing":
+                self._expect("paused")
+            return
+        self._mp.set_pause(1)
         if self._state == "playing":
             self._expect("paused")
 
