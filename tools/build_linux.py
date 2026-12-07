@@ -301,7 +301,11 @@ def main():
             for img in CLEAN_IMAGES:
                 clean[img] = test_clean(pkg, img)
         else:
-            log("docker not available: skipping the clean-install tests")
+            # not a skip: on the night of 2026-12-07 Docker Desktop's link to this distro was down,
+            # the clean installs were skipped without a word and the .deb went out untested
+            log("docker not available: the clean-install tests cannot run (Docker Desktop: Settings > "
+                "Resources > WSL integration, or restart Docker Desktop)")
+            clean["docker"] = False
         results = {"tar.gz": tar.result(), **clean}
         failed = [k for k, ok in results.items() if not ok]
     if failed:
